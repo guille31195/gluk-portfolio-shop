@@ -1,5 +1,5 @@
 import type Stripe from 'stripe';
-import { ordersClient, resend, stripe } from '../lib/clients';
+import { ordersClient, resend, salesLog, stripe } from '../lib/clients';
 import {
   brokenSessionAlert,
   certificateUrl,
@@ -12,6 +12,7 @@ import {
   type Mail,
   type Mailer,
 } from '../lib/email';
+import type { SalesLog } from '../lib/sales-sheet';
 import { defaultSiteUrl, json, serverError, type Reply } from '../lib/http';
 import { createSanityEditionStore, createSanityOrderLedger, type OrderLedger } from '../lib/sanity-store';
 import {
@@ -46,6 +47,7 @@ export type WebhookDeps = {
   ownerEmail: string;
   siteUrl: string;
   retry?: RetryOptions;
+  sales?: SalesLog; // the Google Sheet register; optional and best effort
 };
 
 // The fields read from a Checkout Session. In API 2026-09-30 the shipping address is
@@ -192,6 +194,17 @@ async function notify(order: Order, deps: WebhookDeps) {
   }
 }
 
+// The Sheet register is a reporting copy: a failure is logged and never fails the sale or
+// makes Stripe redeliver. Recording is idempotent, so a redelivery fills a missed row.
+async function recordSale(order: Order, session: CompletedSession, deps: WebhookDeps) {
+  if (!deps.sales) return;
+  try {
+    await deps.sales.record(order, paymentIntentId(session));
+  } catch (err) {
+    log(`sales register failed for ${order._id}: ${message(err)}`);
+  }
+}
+
 const LIVE_REFUND = (r: { status: string | null }) => r.status !== 'failed' && r.status !== 'canceled';
 
 async function refundSoldOut(order: Order, session: CompletedSession, deps: WebhookDeps): Promise<WebhookReply> {
@@ -255,6 +268,7 @@ export async function handleCompleted(
   if (result.status === 'already-processed') {
     const existing = await deps.orders.get(base._id);
     if (existing && existing.ownerNotifiedAt == null) await notify(existing, deps);
+    if (existing) await recordSale(existing, session, deps);
     return OK;
   }
   if (result.status === 'sold-out') return refundSoldOut(base, session, deps);
@@ -262,6 +276,7 @@ export async function handleCompleted(
   const order = { ...base, editionNumber: result.editionNumber };
   console.log(`stripe-webhook: issued edition ${order.editionNumber} for ${order._id}`);
   await notify(order, deps);
+  await recordSale(order, session, deps);
   return OK;
 }
 
@@ -309,6 +324,7 @@ export default async (req: Request): Promise<Response> => {
       certSecret,
       ownerEmail: process.env.OWNER_EMAIL || 'gluk.caribe@gmail.com',
       siteUrl: defaultSiteUrl(),
+      sales: salesLog(),
     };
     return json(await handleWebhook(body, req.headers.get('stripe-signature'), deps));
   } catch (err) {
