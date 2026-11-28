@@ -60,6 +60,26 @@ The collector's name and address are deliberately not copied to the Sheet.
 
 Never commit the key file.
 
-## Not built yet
+## In-person sales
 
-In-person sales entered by hand in the Sheet that also claim an edition number on the site.
+Sales you make yourself go in the same Sales tab and take an edition number from the same
+counter as the website, so the site's "remaining" count drops and a print is never sold twice.
+
+**Adding one.** On a new row of Sales fill, in this order:
+C = `In person`, then H = price, then the artwork **slug** (from its URL) in D, then the
+format in E (`Large` or `Small`). Fill I, J and L if they apply (shipping charged, fee,
+real shipping). When E is filled the script takes the next edition number, then replaces D
+with the artwork's title, and fills F (e.g. `13/25`), the date, and the costs from Costs.
+If something is wrong (sold out, wrong slug), the reason appears in column O. Fix the cell
+and edit E again to retry; a retry never takes a second number.
+
+A sale entered by hand with a number already in F is not touched.
+
+**One-time setup**
+1. Pick a long random string and set it in Netlify as `IN_PERSON_SALE_SECRET`. Redeploy.
+2. In the Sheet: Extensions > Apps Script. Paste the contents of `scripts/sales-register.gs`.
+3. Project Settings > Script properties > add `IN_PERSON_SALE_SECRET` with the same value.
+4. Run `install` once from the editor and accept Google's permission prompt.
+
+**Limits:** returns, cancellations and deleting a row do not give an edition number back.
+If you delete an in-person row by mistake, tell me and I'll release the number.
