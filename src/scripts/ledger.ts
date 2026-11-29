@@ -28,6 +28,7 @@ class Ledger {
   private view: LedgerView | null = null;
   private tab = 'overview';
   private editing: string | null = null;
+  private costsSaved = false;
   private key = '';
 
   constructor(private root: HTMLElement) {}
@@ -207,36 +208,52 @@ class Ledger {
     const rows = this.view!.costs;
     if (rows.length === 0) return el('p', { class: 'empty', text: 'No piece has a print price yet.' });
     const input = (name: string, v: number | null) => el('input', { name, inputmode: 'decimal', value: dollars(v), placeholder: '0.00', 'aria-label': name });
-    const body = rows.map((r) => {
-      const form = el('form', { id: `cost-${r.slug}-${r.format}` });
-      const tr = el(
+    const body = rows.map((r) =>
+      el(
         'tr',
-        {},
+        { 'data-cost': `${r.slug}|${r.format}` },
         el('td', {}, r.title, el('span', { class: 'sub mono', text: `${r.format} · ${r.sizeLabel}` })),
         el('td', { class: 'num' }, input('printing', r.printingCents)),
         el('td', { class: 'num' }, input('packaging', r.packagingCents)),
-        el('td', { class: 'num' }, form, el('button', { class: 'linklike label', type: 'submit', form: form.id, text: 'Save' })),
-      );
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const get = (n: string) => tr.querySelector<HTMLInputElement>(`[name="${n}"]`)!.value;
-        this.fail(await this.save({ action: 'setCost', slug: r.slug, format: r.format, printing: get('printing'), packaging: get('packaging') }));
-        if (!this.q('[data-f="error"]').hidden) return;
-        this.setTab('costs');
-      });
-      return tr;
-    });
-    return el(
-      'div',
+      ),
+    );
+    const note = el('span', { class: 'mono dim', text: this.costsSaved ? 'Saved.' : '' });
+    this.costsSaved = false;
+    const form = el(
+      'form',
       {},
-      el('p', { class: 'mono dim', text: 'What one print costs you, in USD. Online sales use these automatically. Fees come from Stripe by themselves, and shipping counts as covered by the client unless you correct a sale.' }),
+      el('p', { class: 'mono dim', text: 'What one print costs you, in USD. Type as many rows as you like, then press Save costs once. Online sales use these automatically. Fees come from Stripe by themselves, and shipping counts as covered by the client unless you correct a sale.' }),
       el(
         'table',
         {},
-        el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Piece' }), ...['Printing + paper', 'Packaging + tube'].map((h) => el('th', { class: 'label num', text: h })), el('th', {}))),
+        el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Piece' }), ...['Printing + paper', 'Packaging + tube'].map((h) => el('th', { class: 'label num', text: h })))),
         el('tbody', {}, ...body),
       ),
+      el('div', { class: 'savebar' }, el('button', { class: 'button', type: 'submit', text: 'Save costs' }), note),
     );
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      // Only rows that differ from what is saved, read straight from the screen.
+      const changed = rows.flatMap((r) => {
+        const tr = form.querySelector<HTMLElement>(`[data-cost="${r.slug}|${r.format}"]`)!;
+        const printing = tr.querySelector<HTMLInputElement>('[name="printing"]')!.value.trim();
+        const packaging = tr.querySelector<HTMLInputElement>('[name="packaging"]')!.value.trim();
+        const same = printing === dollars(r.printingCents) && packaging === dollars(r.packagingCents);
+        return same ? [] : [{ slug: r.slug, format: r.format, printing, packaging }];
+      });
+      if (changed.length === 0) {
+        note.textContent = 'Nothing changed.';
+        return;
+      }
+      const message = await this.save({ action: 'setCosts', rows: changed });
+      this.fail(message);
+      if (message === null) {
+        this.costsSaved = true;
+        this.panel('costs').replaceChildren(this.costs());
+        this.setTab('costs');
+      }
+    });
+    return form;
   }
 
   private addForm() {

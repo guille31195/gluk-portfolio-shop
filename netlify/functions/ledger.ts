@@ -101,14 +101,20 @@ export async function handlePost(auth: string | null, body: Body, deps: LedgerDe
   if (!authorized(auth, deps.password)) return denied(deps);
   const { action } = body;
 
-  if (action === 'setCost') {
-    const { slug, format } = body;
-    const printing = parseUsd(body.printing);
-    const packaging = parseUsd(body.packaging);
-    if (typeof slug !== 'string' || !SLUG_PATTERN.test(slug) || !isFormat(format)) return fail(400, 'invalid');
-    if ([printing, packaging].includes(undefined)) return fail(400, 'invalid');
-    const doc: PrintCostDoc = { artworkSlug: slug, format, printingCents: printing!, packagingCents: packaging! };
-    await deps.data.saveCost(doc);
+  if (action === 'setCosts') {
+    const rows = body.rows;
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > 100) return fail(400, 'invalid');
+    // Every row is checked before anything is saved, so one typo never saves half the table.
+    const docs: PrintCostDoc[] = [];
+    for (const row of rows as Body[]) {
+      const { slug, format } = row ?? {};
+      const printing = parseUsd(row?.printing);
+      const packaging = parseUsd(row?.packaging);
+      if (typeof slug !== 'string' || !SLUG_PATTERN.test(slug) || !isFormat(format)) return fail(400, 'invalid');
+      if (printing === undefined || packaging === undefined) return fail(400, 'invalid');
+      docs.push({ artworkSlug: slug, format, printingCents: printing, packagingCents: packaging });
+    }
+    await Promise.all(docs.map((doc) => deps.data.saveCost(doc)));
     return OK;
   }
 
