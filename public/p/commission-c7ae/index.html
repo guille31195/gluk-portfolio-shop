@@ -67,11 +67,15 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
 @media(max-width:600px){.custom{grid-template-columns:14px minmax(0,1fr)}#cp{grid-column:2;text-align:left;max-width:none}}
 .scale{align-self:start}
 .scale h2{margin-bottom:6px}
-.stage{position:relative;display:flex;align-items:flex-end;gap:2%;margin-top:28px;padding-bottom:14px;border-bottom:1px solid var(--hair)}
-.cv{flex:none;background:linear-gradient(135deg,rgba(241,238,232,.05),rgba(241,238,232,.12));border:1px solid rgba(241,238,232,.35);transition:border-color .2s,background .2s}
-.cv.cus{position:absolute;left:0;bottom:14px;background:rgba(195,79,5,.18);z-index:1}
-.cv.on{border-color:var(--orange);background:linear-gradient(135deg,rgba(195,79,5,.35),rgba(195,79,5,.12))}
-.stage-cap{display:flex;justify-content:space-between;margin-top:12px}
+.wall{position:relative;margin-top:24px;aspect-ratio:300/250;overflow:hidden;background:radial-gradient(120% 90% at 30% 25%,#2a2024 0%,#1E1619 55%,#171012 100%);border:1px solid var(--hair)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:8%;background:linear-gradient(#120c0e,#0d090a);border-top:1px solid rgba(241,238,232,.25)}
+.cv{position:absolute;left:6%;background:url(files/gradient-1.jpg) center/cover;box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 1px rgba(241,238,232,.18);transition:width .45s cubic-bezier(.2,.7,.2,1),height .45s cubic-bezier(.2,.7,.2,1),bottom .45s cubic-bezier(.2,.7,.2,1)}
+.cv span{position:absolute;left:0;right:0;bottom:-26px;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--bone);white-space:nowrap}
+.dim-h,.dim-v{position:absolute;background:rgba(241,238,232,.5)}
+.person{position:absolute;right:7%;bottom:8%;height:68%;aspect-ratio:30/100;color:rgba(241,238,232,.5)}
+.person svg{width:100%;height:100%;display:block}
+.person span{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:12px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+.stage-cap{display:flex;justify-content:space-between;gap:12px;margin-top:12px}
 .hi{font-family:var(--D);font-weight:300;font-size:clamp(1.6rem,1.15rem + 1.7vw,2.6rem);line-height:1.16;letter-spacing:-.01em;text-wrap:balance}
 .body{margin-top:24px;max-width:60ch;color:rgba(241,238,232,.86)}
 .body p+p{margin-top:1em}
@@ -86,8 +90,7 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
 .steps h3{font-family:var(--D);font-weight:800;font-stretch:125%;text-transform:uppercase;font-size:clamp(1.25rem,1rem + 1vw,1.7rem);letter-spacing:-.01em;margin:10px 0}
 .steps p{color:var(--dim)}
 .steps b{color:var(--bone);font-weight:700}
-.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
-@media(max-width:600px){.pay{grid-template-columns:minmax(0,1fr)}}
+.pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:8px}
 .pay div{border:1px solid var(--hair);padding:20px 22px;background:rgba(241,238,232,.03)}
 .pay h3{font-family:var(--D);font-weight:800;font-stretch:125%;text-transform:uppercase;font-size:clamp(1.2rem,1rem + .8vw,1.6rem);letter-spacing:-.01em;margin-bottom:8px}
 .pay p{color:var(--dim)}
@@ -105,7 +108,26 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
 .foot .row img{width:clamp(120px,16vw,200px);height:auto}
 .foot .row .rule{flex:1;height:6px;margin-bottom:12px}
 .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:26px}
-@media(prefers-reduced-motion:reduce){.btn,.n,.cv{transition:none}}
+@media(prefers-reduced-motion:reduce){.btn,.n,.cv,.chip{transition:none}}
+.iv{background:var(--black)}
+.sub{color:var(--dim);max-width:56ch;margin-top:18px}
+.qs{margin-top:36px}
+.q{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px clamp(20px,4vw,56px);padding:22px 0;border-top:1px solid var(--hair);align-items:start}
+@media(max-width:760px){.q{grid-template-columns:minmax(0,1fr)}}
+.ql{font-family:var(--D);font-weight:300;font-size:clamp(1.15rem,1rem + .7vw,1.5rem);line-height:1.25}
+.q input,.q textarea,#out{width:100%;font-size:17px;background:rgba(241,238,232,.04);border:1px solid var(--hair);border-radius:0;padding:12px 14px;min-height:48px}
+.q textarea,#out{min-height:100px;resize:vertical}
+.q input:focus,.q textarea:focus,#out:focus{outline:none;border-color:var(--bone)}
+.q ::placeholder{color:rgba(241,238,232,.38)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:10px 16px;border:1px solid rgba(241,238,232,.45);background:none;cursor:pointer;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+.chip[aria-pressed=true]{background:var(--bone);color:var(--black);border-color:var(--bone)}
+.btn.ghost{background:none;color:var(--bone)}
+.btn.ghost:hover{background:var(--bone);color:var(--black)}
+button.btn{cursor:pointer;font-family:inherit}
+.actions{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-top:26px;border-top:1px solid var(--hair)}
+#status{color:var(--dim);font-size:15px;flex-basis:100%}
+#out{margin-top:16px;min-height:180px}
 </style>
 </head>
 <body>
@@ -125,7 +147,7 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
   <div class="wrap pick">
     <div class="sizes">
       <h2 class="D">Sizes</h2>
-      <p class="note">Tap a size to see it drawn to scale. Prices in US dollars.</p>
+      <p class="note">Tap a size to see it on a wall, to scale beside a person 1.70 m tall. Prices in US dollars.</p>
       <ul class="opts" id="opts" aria-label="Sizes and prices"></ul>
       <div class="custom" id="custom">
         <i></i>
@@ -139,8 +161,12 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
     </div>
     <div class="scale">
       <h2 class="D">To scale</h2>
-      <div class="stage" id="stage" aria-hidden="true"></div>
-      <div class="stage-cap"><span class="cap" id="scap">—</span><span class="cap">All sizes at the same scale</span></div>
+      <div class="wall" aria-hidden="true">
+        <div class="floor"></div>
+        <div class="cv" id="cv"><span id="cvl"></span></div>
+        <div class="person"><svg viewBox="0 0 30 100" fill="none" stroke="currentColor" stroke-width=".8"><circle cx="15" cy="6.5" r="5"/><path d="M8 16h14l2 34-3 0-1 50h-4V58h-2v42h-4L9 50l-3 0z" stroke-linejoin="round"/></svg><span>1.70 m</span></div>
+      </div>
+      <div class="stage-cap"><span class="cap" id="scap">—</span><span class="cap">Hung on a wall 3 m wide</span></div>
       <div class="body">
         <p class="hi">Not a painting you choose from a catalogue. A piece that is born from you, your story and the place where it will live.</p>
       </div>
@@ -152,10 +178,10 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
   <div class="wrap">
     <div class="sh"><h2 class="D">Process</h2><span class="rule" aria-hidden="true"></span></div>
     <ol class="steps">
-      <li><span class="num">I</span><h3>Conversation</h3><p>A 15-minute call or coffee. You tell me about yourself, the space and what you want to feel.</p></li>
+      <li><span class="num">I</span><h3>Conversation</h3><p>A 15-minute call or coffee, or the questions below. You tell me about yourself, the space and what you want to feel.</p></li>
       <li><span class="num">II</span><h3>Start</h3><p>We settle size and price, and with your payment I begin to paint: <b>50% deposit</b>, or the full amount upfront with <b>10% off</b>.</p></li>
       <li><span class="num">III</span><h3>Painting</h3><p>Painted by hand in my studio in Mexico City. I share progress along the way.</p></li>
-      <li><span class="num">IV</span><h3>Delivery</h3><p>It reaches you with its <b>signed certificate of authenticity</b> and a guide to framing and displaying it.</p></li>
+      <li><span class="num">IV</span><h3>Delivery</h3><p>It reaches you with its <b>signed certificate of authenticity</b> and a guide to framing and displaying it. Shipping is covered by you, depending on what the piece needs.</p></li>
     </ol>
   </div>
 </section>
@@ -166,7 +192,30 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
     <div class="pay" style="margin-top:32px">
       <div><h3>50 / 50</h3><p>50% to begin and 50% on delivery.</p></div>
       <div><h3>Paid in full −10%</h3><p>Pay the total upfront and I take 10% off.</p></div>
+      <div><h3>Shipping</h3><p>Covered by the client, depending on what the piece needs.</p></div>
     </div>
+  </div>
+</section>
+
+<section class="band iv" id="questions">
+  <div class="wrap">
+    <div class="sh"><h2 class="D">Questions</h2><span class="rule" aria-hidden="true"></span></div>
+    <p class="sub">To begin, tell me. Answer whatever you want, however you want; there are no wrong answers. What you write stays saved in this browser.</p>
+    <div class="qs">
+      <div class="q"><label class="ql" for="q-size">Size you have in mind</label><input id="q-size" data-q placeholder="Or the wall it is for, in cm"></div>
+      <div class="q"><label class="ql" for="q-space">What makes your space feel like yours?</label><textarea id="q-space" data-q placeholder="The objects, the light, the people who come by…"></textarea></div>
+      <div class="q"><label class="ql" for="q-col">What colours already live there?</label><input id="q-col" data-q placeholder="Wood, olive green, a lot of white…"></div>
+      <div class="q"><p class="ql" id="l-time">What time of day do you enjoy it most?</p><div class="chips" data-k="time" role="group" aria-labelledby="l-time"><button class="chip" aria-pressed="false">Morning</button><button class="chip" aria-pressed="false">Afternoon</button><button class="chip" aria-pressed="false">Sunset</button><button class="chip" aria-pressed="false">Night</button></div></div>
+      <div class="q"><label class="ql" for="q-song">If your space were a song, which would it be?</label><input id="q-song" data-q></div>
+      <div class="q"><label class="ql" for="q-mem">A place, object or memory you would like to see in the piece</label><textarea id="q-mem" data-q></textarea></div>
+      <div class="q"><label class="ql" for="q-feel">What do you want to feel every time you see it?</label><input id="q-feel" data-q></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="copy" type="button">Copy my answers</button>
+      <a class="btn ghost" href="https://ig.me/m/gluk_____" target="_blank" rel="noopener">Open Instagram</a>
+      <p id="status" aria-live="polite">Copy them and paste them into a message to me. If you can, send a photo of the wall where you imagine it.</p>
+    </div>
+    <textarea id="out" hidden readonly aria-label="Your answers"></textarea>
   </div>
 </section>
 
@@ -189,41 +238,70 @@ h2.D{font-size:clamp(1.7rem,1.2rem + 1.8vw,2.6rem)}
 <script>
 (function(){
   var SIZES=[[90,60],[120,100],[150,100],[170,120],[200,120]];
-  var MAX=200,SPAN=800;
+  var WALL_W=300,WALL_H=250,FLOOR=0.08*WALL_H,CENTER=150;
   function rate(w,h){var s=Math.max(w,h);return s<=100?0.50:s<=150?0.45:0.40}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
   function price(w,h){return w*h*rate(w,h)}
-  var opts=document.getElementById('opts'),stage=document.getElementById('stage'),scap=document.getElementById('scap');
-  var custom=document.getElementById('custom'),cw=document.getElementById('cw'),ch=document.getElementById('ch'),cp=document.getElementById('cp');
-  var cvs=[],btns=[];
-  var cvCustom=document.createElement('div');cvCustom.className='cv cus';cvCustom.style.display='none';
-  function place(el,w,h){el.style.width=(w/SPAN*100)+'%';el.style.aspectRatio=w+' / '+h}
+  var $=function(i){return document.getElementById(i)};
+  var opts=$('opts'),scap=$('scap'),cv=$('cv'),cvl=$('cvl');
+  var custom=$('custom'),cw=$('cw'),ch=$('ch'),cp=$('cp'),btns=[];
+  function show(w,h){
+    cv.style.width=(w/WALL_W*100)+'%';cv.style.height=(h/WALL_H*100)+'%';
+    cv.style.bottom=Math.max(0,(CENTER-h/2-FLOOR)/WALL_H*100+8)+'%';
+    cvl.textContent=w+' × '+h+' cm';scap.textContent=w+' × '+h+' cm';
+  }
+  function clear(){btns.forEach(function(b){b.setAttribute('aria-pressed','false')});custom.classList.remove('on')}
+  function select(i){clear();btns[i].setAttribute('aria-pressed','true');show(SIZES[i][0],SIZES[i][1])}
   SIZES.forEach(function(s,i){
-    var w=s[0],h=s[1],a=w*h,r=rate(w,h),p=price(w,h);
+    var w=s[0],h=s[1],p=price(w,h);
     var li=document.createElement('li'),b=document.createElement('button');
     b.className='opt';b.setAttribute('aria-pressed','false');
-    b.innerHTML='<i></i><span><span class="n">'+w+' × '+h+' cm</span><span class="m">'+a.toLocaleString('en-US')+' cm² · US$'+r.toFixed(2)+' per cm²</span></span><span class="p">'+usd(p)+'<small>Paid in full: '+usd(p*0.9)+'</small></span>';
+    b.innerHTML='<i></i><span><span class="n">'+w+' × '+h+' cm</span><span class="m">'+(w*h).toLocaleString('en-US')+' cm² · US$'+rate(w,h).toFixed(2)+' per cm²</span></span><span class="p">'+usd(p)+'<small>Paid in full: '+usd(p*0.9)+'</small></span>';
     b.addEventListener('click',function(){select(i)});
     li.appendChild(b);opts.appendChild(li);btns.push(b);
-    var c=document.createElement('div');c.className='cv';place(c,w,h);stage.appendChild(c);cvs.push(c);
   });
-  stage.appendChild(cvCustom);
-  function clear(){btns.forEach(function(b){b.setAttribute('aria-pressed','false')});cvs.forEach(function(c){c.classList.remove('on')});cvCustom.classList.remove('on');custom.classList.remove('on')}
-  function select(i){
-    clear();btns[i].setAttribute('aria-pressed','true');cvs[i].classList.add('on');
-    scap.textContent=SIZES[i][0]+' × '+SIZES[i][1]+' cm';
-  }
   function upd(){
     var w=parseInt(cw.value,10),h=parseInt(ch.value,10);
-    if(!w||!h){cp.className='p msg';cp.textContent='—';cvCustom.style.display='none';return}
-    if(w<20||h<20||w>MAX||h>MAX){cp.className='p msg';cp.textContent='Between 20 and 200 cm per side. For anything else, inquire.';cvCustom.style.display='none';return}
+    if(!w||!h){cp.className='p msg';cp.textContent='—';return}
+    if(w<20||h<20||w>200||h>200){cp.className='p msg';cp.textContent='Between 20 and 200 cm per side. For anything else, inquire.';return}
     clear();custom.classList.add('on');
     var p=price(w,h);cp.className='p';cp.innerHTML=usd(p)+'<small>Paid in full: '+usd(p*0.9)+'</small>';
-    place(cvCustom,w,h);cvCustom.style.display='block';cvCustom.classList.add('on');
-    scap.textContent=w+' × '+h+' cm';
+    show(w,h);
   }
   cw.addEventListener('input',upd);ch.addEventListener('input',upd);
   select(1);
+
+  /* questionnaire */
+  var KEY='gluk-commission-answers',store={};
+  try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store={}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+  var fields=[].slice.call(document.querySelectorAll('[data-q]'));
+  fields.forEach(function(f){
+    if(store[f.id])f.value=store[f.id];
+    f.addEventListener('input',function(){store[f.id]=f.value;save()});
+  });
+  var chips=document.querySelector('.chips');
+  [].forEach.call(chips.querySelectorAll('.chip'),function(c){
+    if(store.time===c.textContent)c.setAttribute('aria-pressed','true');
+    c.addEventListener('click',function(){
+      var on=c.getAttribute('aria-pressed')==='true';
+      [].forEach.call(chips.querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed','false')});
+      if(!on)c.setAttribute('aria-pressed','true');
+      store.time=on?'':c.textContent;save();
+    });
+  });
+  function answers(){
+    var L=[['q-size','Size'],['q-space','What makes my space feel like mine'],['q-col','Colours already there'],['time','Favourite time of day'],['q-song','My space as a song'],['q-mem','Place, object or memory'],['q-feel','What I want to feel']];
+    return 'Commission questions\n\n'+L.map(function(x){return x[1]+': '+(store[x[0]]||'—')}).join('\n');
+  }
+  var out=$('out'),st=$('status');
+  $('copy').addEventListener('click',function(){
+    var text=answers();
+    function manual(){out.hidden=false;out.value=text;out.focus();out.select();st.textContent='Select and copy the text above, then paste it into a message to me.'}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){out.hidden=true;st.textContent='Copied. Now open Instagram and paste them into a message to me; if you can, add a photo of the wall.'},manual);
+    }else manual();
+  });
 })();
 </script>
 </body>
