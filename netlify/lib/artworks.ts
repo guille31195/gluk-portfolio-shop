@@ -51,6 +51,14 @@ export function sanityArtworkReader(client: SanityClient): ArtworkReader {
   };
 }
 
+// Every artwork, to suggest titles when recording the sale of an original.
+export function sanityArtworkTitles(client: SanityClient): () => Promise<{ slug: string; title: string }[]> {
+  return () =>
+    client.fetch<{ slug: string; title: string }[]>(
+      `*[_type == "artwork" && defined(slug.current)] | order(title asc){ "slug": slug.current, title }`,
+    );
+}
+
 // Every piece that has at least one print price, for the ledger's cost and sale forms.
 export function sanityPrintCatalog(client: SanityClient): () => Promise<PrintableArtwork[]> {
   return async () => (await client.fetch<Raw[]>(CATALOG_QUERY)).map(toPrintable);

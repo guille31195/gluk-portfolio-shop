@@ -21,7 +21,8 @@ export const DEMO_LEDGER = {
       "realShippingCents": 11500,
       "costCents": 15800,
       "profitCents": 40700,
-      "missing": []
+      "missing": [],
+      "kind": "print"
     },
     {
       "id": "s1",
@@ -41,7 +42,8 @@ export const DEMO_LEDGER = {
       "realShippingCents": 0,
       "costCents": 1800,
       "profitCents": 20200,
-      "missing": []
+      "missing": [],
+      "kind": "print"
     },
     {
       "id": "s2",
@@ -61,6 +63,28 @@ export const DEMO_LEDGER = {
       "realShippingCents": 11500,
       "costCents": 14300,
       "profitCents": 19200,
+      "missing": [],
+      "kind": "print"
+    },
+    {
+      "id": "o1",
+      "kind": "original",
+      "source": "in-person",
+      "date": "2026-11-12",
+      "artworkSlug": "anestesia-para-invierno",
+      "artworkTitle": "Anestesia para invierno",
+      "format": null,
+      "edition": "",
+      "buyer": "Private collector",
+      "note": null,
+      "priceCents": 540000,
+      "shippingChargedCents": 0,
+      "revenueCents": 540000,
+      "feeCents": 0,
+      "productionCents": 108000,
+      "realShippingCents": 0,
+      "costCents": 108000,
+      "profitCents": 432000,
       "missing": []
     },
     {
@@ -83,7 +107,29 @@ export const DEMO_LEDGER = {
       "profitCents": 57700,
       "missing": [
         "production"
-      ]
+      ],
+      "kind": "print"
+    },
+    {
+      "id": "o2",
+      "kind": "original",
+      "source": "in-person",
+      "date": "2026-10-20",
+      "artworkSlug": "valet-parking-en-las-mercedes",
+      "artworkTitle": "Valet parking en Las Mercedes",
+      "format": null,
+      "edition": "",
+      "buyer": null,
+      "note": null,
+      "priceCents": 180000,
+      "shippingChargedCents": 0,
+      "revenueCents": 180000,
+      "feeCents": 0,
+      "productionCents": 0,
+      "realShippingCents": 0,
+      "costCents": 0,
+      "profitCents": 180000,
+      "missing": []
     },
     {
       "id": "s4",
@@ -103,7 +149,8 @@ export const DEMO_LEDGER = {
       "realShippingCents": 0,
       "costCents": 2500,
       "profitCents": 42500,
-      "missing": []
+      "missing": [],
+      "kind": "print"
     },
     {
       "id": "s5",
@@ -123,66 +170,10 @@ export const DEMO_LEDGER = {
       "realShippingCents": 6000,
       "costCents": 10200,
       "profitCents": 40800,
-      "missing": []
+      "missing": [],
+      "kind": "print"
     }
   ],
-  "overview": {
-    "totals": {
-      "count": 6,
-      "revenueCents": 283500,
-      "costCents": 49400,
-      "profitCents": 234100,
-      "marginPct": 82.57495590828924
-    },
-    "incompleteCount": 1,
-    "byMonth": [
-      {
-        "month": "2026-11",
-        "count": 3,
-        "revenueCents": 112000,
-        "costCents": 26900,
-        "profitCents": 85100,
-        "marginPct": 75.98214285714285
-      },
-      {
-        "month": "2026-10",
-        "count": 3,
-        "revenueCents": 171500,
-        "costCents": 22500,
-        "profitCents": 149000,
-        "marginPct": 86.88046647230321
-      }
-    ],
-    "byPiece": [
-      {
-        "slug": "motopirueta-4",
-        "title": "Motopirueta 4",
-        "count": 3,
-        "revenueCents": 141000,
-        "costCents": 33300,
-        "profitCents": 107700,
-        "marginPct": 76.38297872340426
-      },
-      {
-        "slug": "la-espera",
-        "title": "La Espera",
-        "count": 2,
-        "revenueCents": 67000,
-        "costCents": 4300,
-        "profitCents": 62700,
-        "marginPct": 93.5820895522388
-      },
-      {
-        "slug": "calle-ciega",
-        "title": "Calle Ciega",
-        "count": 1,
-        "revenueCents": 75500,
-        "costCents": 11800,
-        "profitCents": 63700,
-        "marginPct": 84.37086092715231
-      }
-    ]
-  },
   "costs": [
     {
       "slug": "motopirueta-4",
@@ -281,6 +272,28 @@ export const DEMO_LEDGER = {
           "priceCents": 22000
         }
       ]
+    }
+  ],
+  "titles": [
+    {
+      "slug": "motopirueta-4",
+      "title": "Motopirueta 4"
+    },
+    {
+      "slug": "la-espera",
+      "title": "La Espera"
+    },
+    {
+      "slug": "calle-ciega",
+      "title": "Calle Ciega"
+    },
+    {
+      "slug": "anestesia-para-invierno",
+      "title": "Anestesia para invierno"
+    },
+    {
+      "slug": "valet-parking-en-las-mercedes",
+      "title": "Valet parking en Las Mercedes"
     }
   ]
 } as LedgerView;

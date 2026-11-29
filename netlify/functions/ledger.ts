@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { ordersClient, readClient } from '../lib/clients';
-import { sanityPrintCatalog, SLUG_PATTERN, type PrintableArtwork } from '../lib/artworks';
+import { sanityArtworkTitles, sanityPrintCatalog, SLUG_PATTERN, type PrintableArtwork } from '../lib/artworks';
 import { json, serverError, type Reply } from '../lib/http';
 import { createLedgerData, type LedgerData } from '../lib/ledger-data';
 import { createSanityEditionStore } from '../lib/sanity-store';
@@ -8,10 +8,8 @@ import { claimEdition, counterId, EDITION_SIZE, type EditionStore } from '../../
 import { printOffers } from '../../src/lib/prints/offer';
 import type { Format } from '../../src/lib/prints/print-sizes';
 import {
-  buildOverview,
   buildSales,
   parseUsd,
-  type Overview,
   type PrintCostDoc,
   type Sale,
   type SaleCostsDoc,
@@ -29,7 +27,8 @@ export type CostRow = {
   packagingCents: number | null;
 };
 export type PieceOption = { slug: string; title: string; formats: { format: Format; sizeLabel: string; priceCents: number }[] };
-export type LedgerView = { sales: Sale[]; overview: Overview; costs: CostRow[]; pieces: PieceOption[] };
+// `titles` are every artwork, to suggest when recording the sale of an original.
+export type LedgerView = { sales: Sale[]; costs: CostRow[]; pieces: PieceOption[]; titles: { slug: string; title: string }[] };
 
 export type LedgerError = 'unauthorized' | 'invalid' | 'unknown-print' | 'sold-out' | 'method';
 export type LedgerReply = Reply<LedgerView | { ok: true } | { error: LedgerError }>;
@@ -38,6 +37,7 @@ export type LedgerDeps = {
   password: string;
   data: LedgerData;
   catalog: () => Promise<PrintableArtwork[]>;
+  titles: () => Promise<{ slug: string; title: string }[]>;
   store: EditionStore;
   now: () => Date;
   sleep?: (ms: number) => Promise<void>;
@@ -63,7 +63,7 @@ async function denied(deps: LedgerDeps): Promise<LedgerReply> {
 }
 
 async function view(deps: LedgerDeps): Promise<LedgerView> {
-  const [data, artworks] = await Promise.all([deps.data.load(), deps.catalog()]);
+  const [data, artworks, titles] = await Promise.all([deps.data.load(), deps.catalog(), deps.titles()]);
   const sales = buildSales(data);
   const pieces: PieceOption[] = artworks
     .map((a) => ({ slug: a.slug, title: a.title, formats: printOffers(a).map((o) => ({ format: o.format, sizeLabel: o.sizeLabel, priceCents: o.priceCents })) }))
@@ -82,7 +82,7 @@ async function view(deps: LedgerDeps): Promise<LedgerView> {
       };
     }),
   );
-  return { sales, overview: buildOverview(sales), costs, pieces };
+  return { sales, costs, pieces, titles };
 }
 
 export async function handleGet(auth: string | null, deps: LedgerDeps): Promise<LedgerReply> {
@@ -130,7 +130,37 @@ export async function handlePost(auth: string | null, body: Body, deps: LedgerDe
   }
 
   if (action === 'addSale') return addSale(body, deps);
+  if (action === 'addOriginal') return addOriginal(body, deps);
   return fail(400, 'invalid');
+}
+
+async function addOriginal(body: Body, deps: LedgerDeps): Promise<LedgerReply> {
+  const { saleId } = body;
+  const price = parseUsd(body.price);
+  const cost = parseUsd(body.cost);
+  const buyer = text(body.buyer, 120);
+  const note = text(body.note, 500);
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const date =
+    typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : deps.now().toISOString().slice(0, 10);
+  if (typeof saleId !== 'string' || !ID.test(saleId)) return fail(400, 'invalid');
+  if (title.length === 0 || title.length > 160) return fail(400, 'invalid');
+  if (price == null || price <= 0 || cost === undefined || buyer === undefined || note === undefined) return fail(400, 'invalid');
+  if (Number.isNaN(Date.parse(date))) return fail(400, 'invalid');
+
+  // A title that matches a known artwork is linked to it, so the piece shows up once in the totals.
+  const known = (await deps.titles()).find((t) => t.title.toLowerCase() === title.toLowerCase());
+  await deps.data.saveOriginal({
+    _id: `original-${saleId}`,
+    artworkSlug: known?.slug ?? null,
+    artworkTitle: known?.title ?? title,
+    priceCents: price,
+    costCents: cost,
+    soldAt: date,
+    buyer,
+    note,
+  });
+  return OK;
 }
 
 async function addSale(body: Body, deps: LedgerDeps): Promise<LedgerReply> {
@@ -200,6 +230,7 @@ export default async (req: Request): Promise<Response> => {
           password,
           data: createLedgerData(orders),
           catalog: sanityPrintCatalog(readClient()),
+          titles: sanityArtworkTitles(readClient()),
           store: createSanityEditionStore(orders),
           now: () => new Date(),
         }),
