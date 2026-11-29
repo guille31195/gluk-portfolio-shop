@@ -65,9 +65,10 @@ describe('ledger API', () => {
     expect(body.costs).toMatchObject([{ slug: 'la-espera', format: 'large', printingCents: null }]);
   });
 
-  it('saves costs and returns the fresh ledger', async () => {
-    const { deps } = setup();
-    const res = await handleRequest('POST', AUTH, { action: 'setCost', slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }, deps);
+  it('saves several rows of costs in one go and returns the fresh ledger', async () => {
+    const { deps, rows } = setup();
+    const res = await handleRequest('POST', AUTH, { action: 'setCosts', rows: [{ slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }, { slug: 'otra', format: 'small', printing: '9', packaging: '' }] }, deps);
+    expect(rows.printCosts).toHaveLength(2);
     const body = res.body as { costs: { printingCents: number; packagingCents: number }[] };
     expect(res.status).toBe(200);
     expect(body.costs[0]).toMatchObject({ printingCents: 2000, packagingCents: 500 });
@@ -75,7 +76,7 @@ describe('ledger API', () => {
 
   it('adds an in-person sale that takes the next edition number and shows in profit', async () => {
     const { deps, store } = setup([counter(3)]);
-    await handleRequest('POST', AUTH, { action: 'setCost', slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }, deps);
+    await handleRequest('POST', AUTH, { action: 'setCosts', rows: [{ slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }] }, deps);
     const res = await handleRequest('POST', AUTH, sale(), deps);
     const body = res.body as { sales: { edition: string; source: string; profitCents: number; date: string }[]; overview: { totals: { count: number } } };
     expect(res.status).toBe(200);
@@ -89,6 +90,14 @@ describe('ledger API', () => {
     await handleRequest('POST', AUTH, sale(), deps);
     await handleRequest('POST', AUTH, sale(), deps);
     expect((await store.load(LARGE)).sold).toBe(4);
+  });
+
+  it('saves nothing when any row of costs is invalid', async () => {
+    const { deps, rows } = setup();
+    const res = await handleRequest('POST', AUTH, { action: 'setCosts', rows: [{ slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }, { slug: 'la-espera', format: 'small', printing: 'abc', packaging: '' }] }, deps);
+    expect(res.status).toBe(400);
+    expect(rows.printCosts).toHaveLength(0);
+    expect((await handleRequest('POST', AUTH, { action: 'setCosts', rows: [] }, deps)).status).toBe(400);
   });
 
   it('corrects the costs of one sale', async () => {
