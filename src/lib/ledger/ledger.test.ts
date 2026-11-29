@@ -36,6 +36,7 @@ const original = (over: Partial<OriginalDoc> = {}): OriginalDoc => ({
   artworkTitle: 'La Espera',
   priceCents: 300000,
   costCents: 90000,
+  dimensions: '120 × 150 cm',
   soldAt: '2026-11-27',
   ...over,
 });
@@ -121,7 +122,7 @@ describe('originals', () => {
   it('counts an original as revenue with its optional costs, and no edition', () => {
     const sales = buildSales({ ...inputs, originals: [original()] });
     const o = sales.find((x) => x.kind === 'original')!;
-    expect(o).toMatchObject({ edition: '', format: null, revenueCents: 300000, costCents: 90000, profitCents: 210000, missing: [] });
+    expect(o).toMatchObject({ edition: '', format: null, dimensions: '120 × 150 cm', revenueCents: 300000, costCents: 90000, profitCents: 210000, missing: [] });
   });
 
   it('treats a blank cost as zero and never flags an original as missing a cost', () => {

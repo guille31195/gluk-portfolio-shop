@@ -23,9 +23,11 @@ the profit. It is not linked from the site and is kept out of search engines.
 - **Add a sale**: choose **A print** or **An original**.
   - A print sold in person takes the next edition number from the same counter the website
     uses, so the site's remaining count drops and a print is never sold twice.
-  - An original has a painting title (pick from the list or type any title), the price paid, an
+  - An original has a painting title (pick from the list or type any title), the painting's own
+    size (filled in from the artwork when you pick it, and editable), the price paid, an
     optional amount for your costs (gallery commission, framing, shipping), a date, and an
-    optional collector and note. It takes no edition number and does not change the site.
+    optional collector and note. It has no Large/Small format and takes no edition number.
+  - With **Originals** or **Prints** selected at the top, Add a sale opens on that kind.
 
 Online sales appear by themselves. Stripe's fee is read from Stripe the first time the ledger loads
 and saved, so past orders fill in too. A fee Stripe charged in another currency is left blank

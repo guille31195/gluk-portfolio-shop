@@ -125,6 +125,8 @@ class Ledger {
 
   setScope(scope: Scope) {
     this.scope = scope;
+    // Looking at originals (or prints)? Add a sale opens on the same kind.
+    if (scope !== 'all') this.addKind = scope;
     if (this.view) this.render();
   }
 
@@ -176,7 +178,7 @@ class Ledger {
           'tr',
           {},
           el('td', { class: 'mono', text: prettyDate(s.date) }),
-          el('td', {}, s.artworkTitle, el('span', { class: 'sub mono', text: `${s.kind === 'original' ? 'Original' : `${s.format} ${s.edition} · ${s.source === 'online' ? 'Online' : 'In person'}`}${s.buyer ? ` · ${s.buyer}` : ''}` }), flag ? el('span', { class: 'warn show-small mono', text: `missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null),
+          el('td', {}, s.artworkTitle, el('span', { class: 'sub mono', text: `${s.kind === 'original' ? `Original${s.dimensions ? ` · ${s.dimensions}` : ''}` : `${s.format} ${s.edition} · ${s.source === 'online' ? 'Online' : 'In person'}`}${s.buyer ? ` · ${s.buyer}` : ''}` }), flag ? el('span', { class: 'warn show-small mono', text: `missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null),
           el('td', { class: 'num hide-small', text: usd(s.revenueCents) }),
           el('td', { class: 'num hide-small' }, usd(s.costCents), flag),
           el('td', { class: 'num', text: usd(s.profitCents) }),
@@ -306,11 +308,18 @@ class Ledger {
     const field = (label: string, control: HTMLElement, wide = false) => el('label', { class: wide ? 'wide' : '' }, el('span', { class: 'label dim', text: label }), control);
     const saleId = crypto.randomUUID(); // one per form, so a double tap cannot record the sale twice
     const title = el('input', { name: 'title', required: true, maxlength: 160, list: 'ledger-titles', autocomplete: 'off' });
+    // The painting's own size, filled from the artwork when the title matches; editable.
+    const size = el('input', { name: 'dimensions', maxlength: 60, placeholder: 'e.g. 120 × 150 cm' });
+    title.addEventListener('input', () => {
+      const known = v.titles.find((t) => t.title.toLowerCase() === title.value.trim().toLowerCase());
+      if (known?.dimensions) size.value = known.dimensions;
+    });
     const form = el(
       'form',
       { class: 'addform' },
       el('datalist', { id: 'ledger-titles' }, ...v.titles.map((t) => el('option', { value: t.title }))),
       field('Painting', title, true),
+      field('Size', size),
       field('Price paid (USD)', el('input', { name: 'price', inputmode: 'decimal', required: true, placeholder: '0.00' })),
       field('Your costs (USD, optional)', el('input', { name: 'cost', inputmode: 'decimal', placeholder: '0' })),
       field('Date', el('input', { name: 'date', type: 'date', value: new Date().toISOString().slice(0, 10) })),

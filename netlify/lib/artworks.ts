@@ -52,10 +52,12 @@ export function sanityArtworkReader(client: SanityClient): ArtworkReader {
 }
 
 // Every artwork, to suggest titles when recording the sale of an original.
-export function sanityArtworkTitles(client: SanityClient): () => Promise<{ slug: string; title: string }[]> {
+export type ArtworkTitle = { slug: string; title: string; dimensions: string | null };
+
+export function sanityArtworkTitles(client: SanityClient): () => Promise<ArtworkTitle[]> {
   return () =>
-    client.fetch<{ slug: string; title: string }[]>(
-      `*[_type == "artwork" && defined(slug.current)] | order(title asc){ "slug": slug.current, title }`,
+    client.fetch<ArtworkTitle[]>(
+      `*[_type == "artwork" && defined(slug.current)] | order(title asc){ "slug": slug.current, title, "dimensions": coalesce(dimensions, null) }`,
     );
 }
 
