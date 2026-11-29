@@ -29,6 +29,26 @@ export const inPersonSale = defineType({
   },
 });
 
+export const originalSale = defineType({
+  ...base,
+  name: 'originalSale',
+  title: 'Original sale',
+  fields: [
+    defineField({ name: 'artworkSlug', title: 'Artwork slug', type: 'string' }),
+    defineField({ name: 'artworkTitle', title: 'Artwork', type: 'string' }),
+    money('priceCents', 'Price'),
+    money('costCents', 'Costs'),
+    defineField({ name: 'soldAt', title: 'Sold on', type: 'string' }),
+    defineField({ name: 'buyer', title: 'Buyer', type: 'string' }),
+    defineField({ name: 'note', title: 'Note', type: 'text' }),
+    defineField({ name: 'createdAt', title: 'Created at', type: 'datetime' }),
+  ],
+  preview: {
+    select: { title: 'artworkTitle', price: 'priceCents' },
+    prepare: ({ title, price }) => ({ title: `Original: ${title}`, subtitle: `$${((price ?? 0) / 100).toFixed(2)}` }),
+  },
+});
+
 export const printCost = defineType({
   ...base,
   name: 'printCost',

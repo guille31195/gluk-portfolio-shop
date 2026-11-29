@@ -4,6 +4,7 @@ import type { Format } from '../prints/print-sizes';
 // ledger can say "this sale is missing a cost" instead of showing a flattering profit.
 
 export type SaleSource = 'online' | 'in-person';
+export type SaleKind = 'print' | 'original';
 
 // What the orders dataset stores, reduced to what the ledger reads.
 export type OrderDoc = {
@@ -37,6 +38,19 @@ export type InPersonDoc = {
   note?: string | null;
 };
 
+// A sale of an original painting, entered by hand. Its costs (gallery commission, framing,
+// shipping) are one optional amount.
+export type OriginalDoc = {
+  _id: string;
+  artworkSlug: string | null;
+  artworkTitle: string;
+  priceCents: number;
+  costCents: number | null;
+  soldAt: string; // YYYY-MM-DD
+  buyer?: string | null;
+  note?: string | null;
+};
+
 // Cost of making and sending one print of a piece and format.
 export type PrintCostDoc = {
   artworkSlug: string;
@@ -55,12 +69,13 @@ export type SaleCostsDoc = {
 
 export type Sale = {
   id: string;
+  kind: SaleKind;
   source: SaleSource;
   date: string; // YYYY-MM-DD
   artworkSlug: string;
   artworkTitle: string;
-  format: Format;
-  edition: string; // "12/25"
+  format: Format | null; // null for an original
+  edition: string; // "12/25", empty for an original
   buyer: string | null;
   note: string | null;
   priceCents: number;
@@ -84,11 +99,12 @@ const pick = (override: number | null | undefined, fallback: number | null) => (
 type Inputs = {
   orders: OrderDoc[];
   inPerson: InPersonDoc[];
+  originals: OriginalDoc[];
   printCosts: PrintCostDoc[];
   saleCosts: SaleCostsDoc[];
 };
 
-export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs): Sale[] {
+export function buildSales({ orders, inPerson, originals, printCosts, saleCosts }: Inputs): Sale[] {
   const defaults = new Map(printCosts.map((c) => [costKey(c.artworkSlug, c.format), c]));
   const overrides = new Map(saleCosts.map((c) => [c.saleId, c]));
 
@@ -97,7 +113,7 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
     fee: number | null,
     shipping: number,
   ): Sale {
-    const cost = defaults.get(costKey(base.artworkSlug, base.format));
+    const cost = defaults.get(costKey(base.artworkSlug, base.format as Format));
     const over = overrides.get(base.id);
     const productionCents = pick(over?.productionCents, sum(cost?.printingCents ?? null, cost?.packagingCents ?? null));
     const feeCents = pick(over?.feeCents, fee);
@@ -107,7 +123,7 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
     const missing: Sale['missing'] = [];
     if (productionCents === null) missing.push('production');
     if (feeCents === null) missing.push('fee');
-    return { ...base, revenueCents, feeCents, productionCents, realShippingCents, costCents, profitCents: revenueCents - costCents, missing };
+    return { ...base, kind: 'print', revenueCents, feeCents, productionCents, realShippingCents, costCents, profitCents: revenueCents - costCents, missing };
   }
 
   const online = orders
@@ -154,7 +170,33 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
     ),
   );
 
-  return [...online, ...hand].sort((a, b) => (a.date === b.date ? b.id.localeCompare(a.id) : b.date.localeCompare(a.date)));
+  const originalSales = originals.map((o): Sale => {
+    const over = overrides.get(o._id);
+    const costCents = over?.productionCents ?? o.costCents ?? 0;
+    return {
+      id: o._id,
+      kind: 'original',
+      source: 'in-person',
+      date: o.soldAt.slice(0, 10),
+      artworkSlug: o.artworkSlug ?? '',
+      artworkTitle: o.artworkTitle,
+      format: null,
+      edition: '',
+      buyer: o.buyer?.trim() || null,
+      note: o.note?.trim() || null,
+      priceCents: o.priceCents,
+      shippingChargedCents: 0,
+      revenueCents: o.priceCents,
+      feeCents: 0,
+      productionCents: costCents,
+      realShippingCents: 0,
+      costCents,
+      profitCents: o.priceCents - costCents,
+      missing: [],
+    };
+  });
+
+  return [...online, ...hand, ...originalSales].sort((a, b) => (a.date === b.date ? b.id.localeCompare(a.id) : b.date.localeCompare(a.date)));
 }
 
 export type Totals = { count: number; revenueCents: number; costCents: number; profitCents: number; marginPct: number | null };
@@ -182,7 +224,7 @@ export function buildOverview(sales: Sale[]): Overview {
   const byMonth = [...group(sales, (s) => s.date.slice(0, 7)).entries()]
     .map(([month, rows]) => ({ month, ...totalsOf(rows) }))
     .sort((a, b) => b.month.localeCompare(a.month));
-  const byPiece = [...group(sales, (s) => s.artworkSlug).entries()]
+  const byPiece = [...group(sales, (s) => s.artworkSlug || s.artworkTitle).entries()]
     .map(([slug, rows]) => ({ slug, title: rows[0].artworkTitle, ...totalsOf(rows) }))
     .sort((a, b) => b.profitCents - a.profitCents);
   return { totals: totalsOf(sales), incompleteCount: sales.filter((s) => s.missing.length > 0).length, byMonth, byPiece };

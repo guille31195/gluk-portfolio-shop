@@ -1,5 +1,5 @@
 // Private ledger page: asks for the password, then reads and writes /api/ledger.
-import { monthLabel, usd, usdWhole } from '../lib/ledger/ledger';
+import { buildOverview, monthLabel, usd, usdWhole, type Overview } from '../lib/ledger/ledger';
 import type { LedgerView } from '../../netlify/functions/ledger';
 
 const KEY = 'gluk-ledger-key';
@@ -24,8 +24,13 @@ const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
 const prettyDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const MISSING_LABEL = { production: 'production', fee: 'fee' } as const;
 
+type Scope = 'all' | 'print' | 'original';
+const SCOPE_WORD: Record<Scope, string> = { all: 'sales', print: 'print sales', original: 'original sales' };
+
 class Ledger {
   private view: LedgerView | null = null;
+  private scope: Scope = 'all';
+  private addKind: 'print' | 'original' = 'print';
   private tab = 'overview';
   private editing: string | null = null;
   private costsSaved = false;
@@ -91,8 +96,8 @@ class Ledger {
   }
 
   private render() {
-    const v = this.view!;
-    const t = v.overview.totals;
+    const o = buildOverview(this.scoped());
+    const t = o.totals;
     const profit = this.q('[data-f="profit"]');
     profit.textContent = usdWhole(t.profitCents);
     profit.classList.toggle('loss', t.profitCents < 0);
@@ -101,15 +106,26 @@ class Ledger {
     this.q('[data-f="margin"]').textContent = pct(t.marginPct);
     this.q('[data-f="count"]').textContent = String(t.count);
     const missing = this.q('[data-f="missing"]');
-    const n = v.overview.incompleteCount;
+    const n = o.incompleteCount;
     missing.hidden = n === 0;
     missing.textContent = n === 0 ? '' : `${n} ${n === 1 ? 'sale is' : 'sales are'} missing costs. Profit is overstated until they are filled in (Costs tab).`;
 
-    this.panel('overview').replaceChildren(this.overview());
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-scope]')) b.setAttribute('aria-pressed', String(b.dataset.scope === this.scope));
+    this.panel('overview').replaceChildren(this.overview(o));
     this.panel('sales').replaceChildren(this.sales());
     this.panel('costs').replaceChildren(this.costs());
     this.panel('add').replaceChildren(this.addForm());
     this.setTab(this.tab);
+  }
+
+  private scoped() {
+    const sales = this.view!.sales;
+    return this.scope === 'all' ? sales : sales.filter((s) => s.kind === this.scope);
+  }
+
+  setScope(scope: Scope) {
+    this.scope = scope;
+    if (this.view) this.render();
   }
 
   private panel(name: string) {
@@ -138,8 +154,7 @@ class Ledger {
     );
   }
 
-  private overview() {
-    const o = this.view!.overview;
+  private overview(o: Overview) {
     return el(
       'div',
       {},
@@ -151,8 +166,8 @@ class Ledger {
   }
 
   private sales() {
-    const sales = this.view!.sales;
-    if (sales.length === 0) return el('p', { class: 'empty', text: 'No sales yet. Online sales appear here by themselves. Add one you made in person under "Add a sale".' });
+    const sales = this.scoped();
+    if (sales.length === 0) return el('p', { class: 'empty', text: this.view!.sales.length === 0 ? 'No sales yet. Online sales appear here by themselves. Add one you made yourself under "Add a sale".' : `No ${SCOPE_WORD[this.scope]} yet.` });
     const rows: HTMLElement[] = [];
     for (const s of sales) {
       const flag = s.missing.length ? el('span', { class: 'warn hide-small', text: ` missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null;
@@ -161,7 +176,7 @@ class Ledger {
           'tr',
           {},
           el('td', { class: 'mono', text: prettyDate(s.date) }),
-          el('td', {}, s.artworkTitle, el('span', { class: 'sub mono', text: `${s.format} ${s.edition} · ${s.source === 'online' ? 'Online' : 'In person'}${s.buyer ? ` · ${s.buyer}` : ''}` }), flag ? el('span', { class: 'warn show-small mono', text: `missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null),
+          el('td', {}, s.artworkTitle, el('span', { class: 'sub mono', text: `${s.kind === 'original' ? 'Original' : `${s.format} ${s.edition} · ${s.source === 'online' ? 'Online' : 'In person'}`}${s.buyer ? ` · ${s.buyer}` : ''}` }), flag ? el('span', { class: 'warn show-small mono', text: `missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null),
           el('td', { class: 'num hide-small', text: usd(s.revenueCents) }),
           el('td', { class: 'num hide-small' }, usd(s.costCents), flag),
           el('td', { class: 'num', text: usd(s.profitCents) }),
@@ -188,18 +203,19 @@ class Ledger {
   private saleEditRow(s: Sale) {
     const field = (name: string, label: string, value: number | null) =>
       el('label', {}, el('span', { class: 'label dim', text: label }), el('input', { name, inputmode: 'decimal', value: dollars(value), placeholder: 'default' }));
+    const original = s.kind === 'original';
     const form = el(
       'form',
       { class: 'editform' },
-      field('production', 'Production (USD)', s.productionCents),
-      field('realShipping', 'Shipping paid (USD)', s.realShippingCents),
-      field('fee', 'Fees (USD)', s.feeCents),
+      ...(original
+        ? [field('production', 'Costs (USD)', s.costCents)]
+        : [field('production', 'Production (USD)', s.productionCents), field('realShipping', 'Shipping paid (USD)', s.realShippingCents), field('fee', 'Fees (USD)', s.feeCents)]),
       el('button', { class: 'button', type: 'submit', text: 'Save' }),
     );
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(form);
-      this.fail(await this.save({ action: 'setSaleCosts', saleId: s.id, production: f.get('production'), realShipping: f.get('realShipping'), fee: f.get('fee') }));
+      this.fail(await this.save({ action: 'setSaleCosts', saleId: s.id, production: f.get('production'), realShipping: original ? '' : f.get('realShipping'), fee: original ? '' : f.get('fee') }));
     });
     return el('tr', { class: 'editrow' }, el('td', { colspan: 6 }, form));
   }
@@ -256,8 +272,65 @@ class Ledger {
     return form;
   }
 
+  // Print or original: a toggle on top, then the matching form.
   private addForm() {
+    const wrap = el('div', {});
+    const draw = () => {
+      const toggle = el(
+        'nav',
+        { class: 'kind', 'aria-label': 'Kind of sale' },
+        ...(['print', 'original'] as const).map((k) =>
+          el('button', { class: 'label', type: 'button', 'aria-pressed': String(this.addKind === k), text: k === 'print' ? 'A print' : 'An original' }),
+        ),
+      );
+      toggle.querySelectorAll('button').forEach((btn, i) =>
+        btn.addEventListener('click', () => {
+          this.addKind = i === 0 ? 'print' : 'original';
+          draw();
+        }),
+      );
+      wrap.replaceChildren(toggle, this.addKind === 'print' ? this.printForm() : this.originalForm());
+    };
+    draw();
+    return wrap;
+  }
+
+  // After recording a sale, show it: leave a scope that would hide it.
+  private afterAdd(kind: 'print' | 'original') {
+    if (this.scope !== 'all' && this.scope !== kind) this.setScope('all');
+    this.setTab('sales');
+  }
+
+  private originalForm() {
     const v = this.view!;
+    const field = (label: string, control: HTMLElement, wide = false) => el('label', { class: wide ? 'wide' : '' }, el('span', { class: 'label dim', text: label }), control);
+    const saleId = crypto.randomUUID(); // one per form, so a double tap cannot record the sale twice
+    const title = el('input', { name: 'title', required: true, maxlength: 160, list: 'ledger-titles', autocomplete: 'off' });
+    const form = el(
+      'form',
+      { class: 'addform' },
+      el('datalist', { id: 'ledger-titles' }, ...v.titles.map((t) => el('option', { value: t.title }))),
+      field('Painting', title, true),
+      field('Price paid (USD)', el('input', { name: 'price', inputmode: 'decimal', required: true, placeholder: '0.00' })),
+      field('Your costs (USD, optional)', el('input', { name: 'cost', inputmode: 'decimal', placeholder: '0' })),
+      field('Date', el('input', { name: 'date', type: 'date', value: new Date().toISOString().slice(0, 10) })),
+      field('Collector (optional)', el('input', { name: 'buyer', maxlength: 120 })),
+      field('Note (optional)', el('input', { name: 'note', maxlength: 500 }), true),
+      el('button', { class: 'button', type: 'submit', text: 'Record sale' }),
+    );
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(form).entries());
+      const message = await this.save({ action: 'addOriginal', saleId, ...f });
+      this.fail(message);
+      if (message === null) this.afterAdd('original');
+    });
+    return form;
+  }
+
+  private printForm() {
+    const v = this.view!;
+    if (v.pieces.length === 0) return el('p', { class: 'empty', text: 'No piece has a print price yet.' });
     const piece = el('select', { name: 'slug', required: true }, ...v.pieces.map((p) => el('option', { value: p.slug, text: p.title })));
     const format = el('select', { name: 'format', required: true });
     const price = el('input', { name: 'price', inputmode: 'decimal', required: true, placeholder: '0.00' });
@@ -296,9 +369,8 @@ class Ledger {
       const f = Object.fromEntries(new FormData(form).entries());
       const message = await this.save({ action: 'addSale', saleId, ...f });
       this.fail(message);
-      if (message === null) this.setTab('sales');
+      if (message === null) this.afterAdd('print');
     });
-    if (v.pieces.length === 0) return el('p', { class: 'empty', text: 'No piece has a print price yet.' });
     return form;
   }
 }
@@ -308,6 +380,7 @@ async function start() {
   if (!root) return;
   const ledger = new Ledger(root);
   root.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => ledger.setTab(b.dataset.tab!)));
+  root.querySelectorAll<HTMLElement>('[data-scope]').forEach((b) => b.addEventListener('click', () => ledger.setScope(b.dataset.scope as Scope)));
 
   if (import.meta.env.DEV && location.hash === '#demo') {
     const { DEMO_LEDGER } = await import('./ledger-demo');

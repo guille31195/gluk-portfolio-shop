@@ -13,13 +13,19 @@ the profit. It is not linked from the site and is kept out of search engines.
 
 ## What it shows
 
-- **Overview**: profit, revenue, costs, margin and prints sold, then totals by month and by piece.
+- **Overview**: profit, revenue, costs, margin and number sold, then totals by month and by piece.
+  The switch at the top right shows **All sales**, **Prints** only, or **Originals** only; the big
+  figure, the stats and both tables follow it.
 - **Sales**: every sale, newest first. "Costs" on a row lets you correct production, the shipping
   you really paid, or fees for that one sale (blank means use the default).
 - **Costs**: what one print of each piece and format costs you (printing + paper, packaging +
   tube, usual shipping). Online sales use these automatically.
-- **Add a sale**: a sale you made in person. It takes the next edition number from the same
-  counter the website uses, so the site's remaining count drops and a print is never sold twice.
+- **Add a sale**: choose **A print** or **An original**.
+  - A print sold in person takes the next edition number from the same counter the website
+    uses, so the site's remaining count drops and a print is never sold twice.
+  - An original has a painting title (pick from the list or type any title), the price paid, an
+    optional amount for your costs (gallery commission, framing, shipping), a date, and an
+    optional collector and note. It takes no edition number and does not change the site.
 
 Online sales appear by themselves. Stripe's fee is read from Stripe the first time the ledger loads
 and saved, so past orders fill in too. A fee Stripe charged in another currency is left blank
@@ -33,5 +39,6 @@ warning under the profit figure, so the number is never quietly too high.
 
 ## Limits
 
-- Deleting or returning a sale is not built: an in-person sale keeps its edition number.
+- Deleting or returning a sale is not built: an in-person print keeps its edition number.
+- Recording an original here does not mark it as sold on the artwork's page on the site.
 - One password, no accounts. Wrong guesses are slowed down. Use a long one.

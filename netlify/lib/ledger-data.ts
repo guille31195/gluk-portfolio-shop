@@ -4,17 +4,20 @@ import {
   printCostId,
   saleCostsId,
   type InPersonDoc,
+  type OriginalDoc,
   type OrderDoc,
   type PrintCostDoc,
   type SaleCostsDoc,
 } from '../../src/lib/ledger/ledger';
 
-export type LedgerRows = { orders: OrderDoc[]; inPerson: InPersonDoc[]; printCosts: PrintCostDoc[]; saleCosts: SaleCostsDoc[] };
+export type LedgerRows = { orders: OrderDoc[]; inPerson: InPersonDoc[]; originals: OriginalDoc[]; printCosts: PrintCostDoc[]; saleCosts: SaleCostsDoc[] };
 
 export type LedgerData = {
   load(): Promise<LedgerRows>;
   saveCost(doc: PrintCostDoc): Promise<void>;
   saveSaleCosts(doc: SaleCostsDoc): Promise<void>;
+  // Idempotent: a repeated submit of the same sale id changes nothing.
+  saveOriginal(doc: OriginalDoc): Promise<void>;
 };
 
 // Only what the ledger shows: never the street address, email or phone.
@@ -27,6 +30,7 @@ const IN_PERSON = `*[_type == "inPersonSale"]{
   _id, artworkSlug, artworkTitle, format, editionNumber, editionSize,
   priceCents, shippingChargedCents, realShippingCents, feeCents, soldAt, buyer, note
 }`;
+const ORIGINALS = `*[_type == "originalSale"]{ _id, artworkSlug, artworkTitle, priceCents, costCents, soldAt, buyer, note }`;
 const PRINT_COSTS = `*[_type == "printCost"]{ artworkSlug, format, printingCents, packagingCents }`;
 const SALE_COSTS = `*[_type == "saleCosts"]{ saleId, productionCents, realShippingCents, feeCents }`;
 
@@ -69,17 +73,22 @@ async function fillFees(client: SanityClient, orders: OrderRow[]): Promise<void>
 export function createLedgerData(client: SanityClient): LedgerData {
   return {
     async load() {
-      const [orders, inPerson, printCosts, saleCosts] = await Promise.all([
+      const [orders, inPerson, originals, printCosts, saleCosts] = await Promise.all([
         client.fetch<OrderRow[]>(ORDERS),
         client.fetch<InPersonDoc[]>(IN_PERSON),
+        client.fetch<OriginalDoc[]>(ORIGINALS),
         client.fetch<PrintCostDoc[]>(PRINT_COSTS),
         client.fetch<SaleCostsDoc[]>(SALE_COSTS),
       ]);
       await fillFees(client, orders);
-      return { orders, inPerson, printCosts, saleCosts };
+      return { orders, inPerson, originals, printCosts, saleCosts };
     },
     async saveCost(doc) {
       await client.createOrReplace({ _id: printCostId(doc.artworkSlug, doc.format), _type: 'printCost', ...doc });
+    },
+    async saveOriginal(doc) {
+      const { _id, ...rest } = doc;
+      await client.createIfNotExists({ _id, _type: 'originalSale', ...rest, createdAt: new Date().toISOString() });
     },
     async saveSaleCosts(doc) {
       await client.createOrReplace({ _id: saleCostsId(doc.saleId), _type: 'saleCosts', ...doc });

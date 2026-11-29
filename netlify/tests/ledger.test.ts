@@ -14,13 +14,14 @@ const counter = (sold: number): EditionCounter => ({ id: LARGE, rev: 'r0', sold,
 
 function setup(initial: EditionCounter[] = [counter(0)]) {
   const store = createFakeStore(initial);
-  const rows: LedgerRows = { orders: [], inPerson: [], printCosts: [], saleCosts: [] };
+  const rows: LedgerRows = { orders: [], inPerson: [], originals: [], printCosts: [], saleCosts: [] };
   const deps: LedgerDeps = {
     password: PASSWORD,
     store,
     now: () => NOW,
     sleep: async () => {},
     catalog: async () => [ART],
+    titles: async () => [{ slug: 'la-espera', title: 'La Espera' }, { slug: 'violenta-i', title: 'Violenta I' }],
     data: {
       async load() {
         // The fake store holds hand sales; show them the way Sanity would.
@@ -29,6 +30,9 @@ function setup(initial: EditionCounter[] = [counter(0)]) {
       },
       async saveCost(doc) {
         rows.printCosts = [...rows.printCosts.filter((c) => !(c.artworkSlug === doc.artworkSlug && c.format === doc.format)), doc];
+      },
+      async saveOriginal(doc) {
+        if (!rows.originals.some((o) => o._id === doc._id)) rows.originals = [...rows.originals, doc];
       },
       async saveSaleCosts(doc) {
         rows.saleCosts = [...rows.saleCosts.filter((c) => c.saleId !== doc.saleId), doc];
@@ -78,11 +82,11 @@ describe('ledger API', () => {
     const { deps, store } = setup([counter(3)]);
     await handleRequest('POST', AUTH, { action: 'setCosts', rows: [{ slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }] }, deps);
     const res = await handleRequest('POST', AUTH, sale(), deps);
-    const body = res.body as { sales: { edition: string; source: string; profitCents: number; date: string }[]; overview: { totals: { count: number } } };
+    const body = res.body as { sales: { edition: string; source: string; profitCents: number; date: string }[] };
     expect(res.status).toBe(200);
     expect((await store.load(LARGE)).sold).toBe(4);
     expect(body.sales[0]).toMatchObject({ edition: '4/25', source: 'in-person', date: '2026-11-28', profitCents: 40000 - 2500 });
-    expect(body.overview.totals.count).toBe(1);
+    expect(body.sales).toHaveLength(1);
   });
 
   it('a repeated submit does not take a second number', async () => {
@@ -127,6 +131,41 @@ describe('ledger API', () => {
       expect((await handleRequest('POST', AUTH, sale(over), deps)).status).toBe(400);
     },
   );
+
+  describe('originals', () => {
+    const original = (over: Record<string, unknown> = {}) => ({ action: 'addOriginal', saleId: 'orig-0001-aaaa', title: 'violenta i', price: '3000', cost: '900', date: '2026-11-27', ...over });
+
+    it('records an original, links a known title, and shows it in the ledger', async () => {
+      const { deps, rows } = setup();
+      const res = await handleRequest('POST', AUTH, original({ buyer: 'Ana' }), deps);
+      expect(res.status).toBe(200);
+      expect(rows.originals).toMatchObject([{ _id: 'original-orig-0001-aaaa', artworkSlug: 'violenta-i', artworkTitle: 'Violenta I', priceCents: 300000, costCents: 90000 }]);
+      const body = res.body as { sales: { kind: string; profitCents: number; edition: string }[] };
+      expect(body.sales[0]).toMatchObject({ kind: 'original', profitCents: 210000, edition: '' });
+    });
+
+    it('keeps a title that matches no artwork, and takes no edition number', async () => {
+      const { deps, rows, store } = setup();
+      await handleRequest('POST', AUTH, original({ title: 'Boceto sin titulo', cost: '' }), deps);
+      expect(rows.originals[0]).toMatchObject({ artworkSlug: null, artworkTitle: 'Boceto sin titulo', costCents: null });
+      expect(store.created.size).toBe(0);
+    });
+
+    it('does not record the same sale twice', async () => {
+      const { deps, rows } = setup();
+      await handleRequest('POST', AUTH, original(), deps);
+      await handleRequest('POST', AUTH, original(), deps);
+      expect(rows.originals).toHaveLength(1);
+    });
+
+    it.each([{ title: '' }, { price: '' }, { price: '0' }, { cost: '-5' }, { saleId: 'x' }, { date: 'soon' }])('rejects invalid input %j', async (over) => {
+      const { deps, rows } = setup();
+      const res = await handleRequest('POST', AUTH, original(over), deps);
+      // A bad date falls back to today, so it is the only one of these that is accepted.
+      expect(res.status).toBe('date' in over ? 200 : 400);
+      expect(rows.originals).toHaveLength('date' in over ? 1 : 0);
+    });
+  });
 
   it('rejects an unknown action and other methods', async () => {
     const { deps } = setup();

@@ -16,14 +16,21 @@ import RuptureRule from '../components/RuptureRule.astro';
     </div>
 
     <div data-panel="open" hidden>
-      <p class="label dim">Profit</p>
+      <div class="headrow">
+        <p class="label dim">Profit</p>
+        <nav class="scope" aria-label="Show">
+          <button class="label" type="button" data-scope="all" aria-pressed="true">All sales</button>
+          <button class="label" type="button" data-scope="print" aria-pressed="false">Prints</button>
+          <button class="label" type="button" data-scope="original" aria-pressed="false">Originals</button>
+        </nav>
+      </div>
       <p class="figure" data-f="profit"></p>
       <RuptureRule weight="thin" class="ledger-rule ledger-rule--bleed" />
       <dl class="stats">
         <div><dt class="label dim">Revenue</dt><dd data-f="revenue"></dd></div>
         <div><dt class="label dim">Costs</dt><dd data-f="costs"></dd></div>
         <div><dt class="label dim">Margin</dt><dd data-f="margin"></dd></div>
-        <div><dt class="label dim">Prints sold</dt><dd data-f="count"></dd></div>
+        <div><dt class="label dim">Sold</dt><dd data-f="count"></dd></div>
       </dl>
       <p class="mono warn" data-f="missing" hidden></p>
 
@@ -119,6 +126,40 @@ import RuptureRule from '../components/RuptureRule.astro';
   .ledger .warn {
     color: var(--color-orange);
     margin: 1.5rem 0 0;
+  }
+  .ledger .headrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem 2rem;
+  }
+  .ledger .headrow p {
+    margin: 0;
+  }
+  .ledger .scope,
+  .ledger .kind {
+    display: flex;
+    gap: 1.6rem;
+  }
+  .ledger .scope button,
+  .ledger .kind button {
+    padding: 0.2rem 0;
+    border: 0;
+    border-bottom: var(--rule-hair) solid transparent;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    opacity: 0.55;
+  }
+  .ledger .scope button[aria-pressed='true'],
+  .ledger .kind button[aria-pressed='true'] {
+    opacity: 1;
+    border-bottom-color: var(--color-bone);
+  }
+  .ledger .kind {
+    margin-bottom: 2rem;
   }
   .ledger .tabs {
     display: flex;
