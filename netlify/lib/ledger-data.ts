@@ -27,7 +27,7 @@ const IN_PERSON = `*[_type == "inPersonSale"]{
   _id, artworkSlug, artworkTitle, format, editionNumber, editionSize,
   priceCents, shippingChargedCents, realShippingCents, feeCents, soldAt, buyer, note
 }`;
-const PRINT_COSTS = `*[_type == "printCost"]{ artworkSlug, format, printingCents, packagingCents, shippingCents }`;
+const PRINT_COSTS = `*[_type == "printCost"]{ artworkSlug, format, printingCents, packagingCents }`;
 const SALE_COSTS = `*[_type == "saleCosts"]{ saleId, productionCents, realShippingCents, feeCents }`;
 
 type OrderRow = OrderDoc & { stripeSessionId?: string };
