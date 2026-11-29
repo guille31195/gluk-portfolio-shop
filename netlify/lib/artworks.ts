@@ -17,7 +17,7 @@ export type ArtworkReader = (slug: string) => Promise<PrintableArtwork | null>;
 
 export const SLUG_PATTERN = /^[a-z0-9-]+$/;
 
-const QUERY = `*[_type == "artwork" && slug.current == $slug][0]{
+const FIELDS = `{
   "slug": slug.current,
   title,
   year,
@@ -27,21 +27,31 @@ const QUERY = `*[_type == "artwork" && slug.current == $slug][0]{
   printPriceLarge,
   printPriceSmall
 }`;
+const QUERY = `*[_type == "artwork" && slug.current == $slug][0]${FIELDS}`;
+const CATALOG_QUERY = `*[_type == "artwork" && (defined(printPriceLarge) || defined(printPriceSmall))] | order(title asc)${FIELDS}`;
 
 type Raw = Omit<PrintableArtwork, 'medium'> & { medium: Medium | null; materials: string | null };
+
+function toPrintable(raw: Raw): PrintableArtwork {
+  return {
+    slug: raw.slug,
+    title: raw.title,
+    year: raw.year ?? null,
+    medium: raw.materials || (raw.medium ? mediumLabel(raw.medium) : ''),
+    dimensions: raw.dimensions ?? null,
+    printPriceLarge: raw.printPriceLarge ?? null,
+    printPriceSmall: raw.printPriceSmall ?? null,
+  };
+}
 
 export function sanityArtworkReader(client: SanityClient): ArtworkReader {
   return async (slug) => {
     const raw = await client.fetch<Raw | null>(QUERY, { slug });
-    if (!raw) return null;
-    return {
-      slug: raw.slug,
-      title: raw.title,
-      year: raw.year ?? null,
-      medium: raw.materials || (raw.medium ? mediumLabel(raw.medium) : ''),
-      dimensions: raw.dimensions ?? null,
-      printPriceLarge: raw.printPriceLarge ?? null,
-      printPriceSmall: raw.printPriceSmall ?? null,
-    };
+    return raw ? toPrintable(raw) : null;
   };
+}
+
+// Every piece that has at least one print price, for the ledger's cost and sale forms.
+export function sanityPrintCatalog(client: SanityClient): () => Promise<PrintableArtwork[]> {
+  return async () => (await client.fetch<Raw[]>(CATALOG_QUERY)).map(toPrintable);
 }

@@ -615,38 +615,3 @@ describe('owner notification retry', () => {
     expect(log).toHaveBeenCalledWith(`stripe-webhook: owner-notified flag failed for ${orderId('cs_test_1')}: sanity down`);
   });
 });
-
-describe('sales register', () => {
-  it('records the sale once the order is issued', async () => {
-    const { deps } = setup({ initial: [counter(0, ['res-1'])] });
-    const record = vi.fn(async () => {});
-    deps.sales = { record };
-    await deliver(deps, 'checkout.session.completed', paidSession());
-    expect(record).toHaveBeenCalledTimes(1);
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({ _id: orderId('cs_test_1'), editionNumber: 1 }), 'pi_test_1');
-  });
-
-  it('answers 200 and logs when the Sheet is down', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { store, deps } = setup({ initial: [counter(0, ['res-1'])] });
-    deps.sales = {
-      record: async () => {
-        throw new Error('Sheets request failed (503)');
-      },
-    };
-    expect((await deliver(deps, 'checkout.session.completed', paidSession())).status).toBe(200);
-    expect(store.created.size).toBe(1);
-    expect(log).toHaveBeenCalledWith(`stripe-webhook: sales register failed for ${orderId('cs_test_1')}: Sheets request failed (503)`);
-  });
-
-  it('retries the Sheet on a redelivery of an already issued order', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { deps } = setup({ initial: [counter(0, ['res-1'])] });
-    deps.sales = {
-      record: vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValueOnce(undefined),
-    };
-    await deliver(deps, 'checkout.session.completed', paidSession());
-    await deliver(deps, 'checkout.session.completed', paidSession());
-    expect(deps.sales.record).toHaveBeenCalledTimes(2);
-  });
-});

@@ -40,6 +40,12 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
+# The private ledger page and its API stay out of search engines.
+[[headers]]
+  for = "/ledger"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # The Portfolio section was renamed Work (2026-11-18); keep old links alive.
 [[redirects]]
   from = "/portfolio"
