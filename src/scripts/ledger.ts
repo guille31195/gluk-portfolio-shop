@@ -1,0 +1,312 @@
+// Private ledger page: asks for the password, then reads and writes /api/ledger.
+import { monthLabel, usd, usdWhole } from '../lib/ledger/ledger';
+import type { LedgerView } from '../../netlify/functions/ledger';
+
+const KEY = 'gluk-ledger-key';
+type Sale = LedgerView['sales'][number];
+type Totals = { count: number; revenueCents: number; costCents: number; profitCents: number; marginPct: number | null };
+
+type H = Record<string, string | number | boolean | undefined>;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: H = {}, ...kids: (Node | string | null)[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === false) continue;
+    if (k === 'class') node.className = String(v);
+    else if (k === 'text') node.textContent = String(v);
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const kid of kids) if (kid !== null) node.append(kid);
+  return node;
+}
+
+const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toString());
+const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
+const prettyDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const MISSING_LABEL = { production: 'production', shipping: 'shipping', fee: 'fee' } as const;
+
+class Ledger {
+  private view: LedgerView | null = null;
+  private tab = 'overview';
+  private editing: string | null = null;
+  private key = '';
+
+  constructor(private root: HTMLElement) {}
+
+  private q<T extends HTMLElement>(sel: string): T {
+    return this.root.querySelector<T>(sel)!;
+  }
+
+  async call(method: 'GET' | 'POST', body?: object): Promise<{ status: number; data: any }> {
+    const res = await fetch('/api/ledger', {
+      method,
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${this.key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  }
+
+  async open(key: string): Promise<boolean> {
+    this.key = key;
+    const { status, data } = await this.call('GET');
+    if (status !== 200) return false;
+    sessionStorage.setItem(KEY, key);
+    this.show(data);
+    return true;
+  }
+
+  private show(view: LedgerView) {
+    this.view = view;
+    this.q('[data-panel="locked"]').hidden = true;
+    this.q('[data-panel="open"]').hidden = false;
+    this.render();
+  }
+
+  // Saves a change; the API answers with the fresh ledger.
+  async save(body: object): Promise<string | null> {
+    const { status, data } = await this.call('POST', body);
+    if (status === 200) {
+      this.q('[data-f="error"]').hidden = true;
+      this.editing = null;
+      this.show(data);
+      return null;
+    }
+    if (status === 401) {
+      sessionStorage.removeItem(KEY);
+      location.reload();
+    }
+    const reasons: Record<string, string> = {
+      'sold-out': 'That edition is sold out.',
+      'unknown-print': 'The site does not offer that print.',
+      invalid: 'Check the amounts. Numbers only, no negatives.',
+    };
+    return reasons[data?.error] ?? 'Could not save. Try again.';
+  }
+
+  private fail(message: string | null) {
+    const p = this.q('[data-f="error"]');
+    p.hidden = message === null;
+    p.textContent = message ?? '';
+  }
+
+  private render() {
+    const v = this.view!;
+    const t = v.overview.totals;
+    const profit = this.q('[data-f="profit"]');
+    profit.textContent = usdWhole(t.profitCents);
+    profit.classList.toggle('loss', t.profitCents < 0);
+    this.q('[data-f="revenue"]').textContent = usdWhole(t.revenueCents);
+    this.q('[data-f="costs"]').textContent = usdWhole(t.costCents);
+    this.q('[data-f="margin"]').textContent = pct(t.marginPct);
+    this.q('[data-f="count"]').textContent = String(t.count);
+    const missing = this.q('[data-f="missing"]');
+    const n = v.overview.incompleteCount;
+    missing.hidden = n === 0;
+    missing.textContent = n === 0 ? '' : `${n} ${n === 1 ? 'sale is' : 'sales are'} missing costs. Profit is overstated until they are filled in (Costs tab).`;
+
+    this.panel('overview').replaceChildren(this.overview());
+    this.panel('sales').replaceChildren(this.sales());
+    this.panel('costs').replaceChildren(this.costs());
+    this.panel('add').replaceChildren(this.addForm());
+    this.setTab(this.tab);
+  }
+
+  private panel(name: string) {
+    return this.q<HTMLElement>(`[data-tabpanel="${name}"]`);
+  }
+
+  setTab(name: string) {
+    this.tab = name;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === name));
+    for (const p of this.root.querySelectorAll<HTMLElement>('[data-tabpanel]')) p.hidden = p.dataset.tabpanel !== name;
+  }
+
+  private totalsTable(first: string, rows: (Totals & { name: string })[]) {
+    if (rows.length === 0) return el('p', { class: 'empty', text: 'No sales yet.' });
+    return el(
+      'table',
+      {},
+      el('thead', {}, el('tr', {}, ...[first, 'Sold', 'Revenue', 'Profit'].map((h, i) => el('th', { class: `label${i ? ' num' : ''}`, text: h })))),
+      el(
+        'tbody',
+        {},
+        ...rows.map((r) =>
+          el('tr', {}, el('td', { text: r.name }), el('td', { class: 'num', text: String(r.count) }), el('td', { class: 'num', text: usd(r.revenueCents) }), el('td', { class: 'num', text: usd(r.profitCents) })),
+        ),
+      ),
+    );
+  }
+
+  private overview() {
+    const o = this.view!.overview;
+    return el(
+      'div',
+      {},
+      el('p', { class: 'label dim section-label', text: 'By month' }),
+      this.totalsTable('Month', o.byMonth.map((m) => ({ ...m, name: monthLabel(m.month) }))),
+      el('p', { class: 'label dim section-label', text: 'By piece' }),
+      this.totalsTable('Piece', o.byPiece.map((p) => ({ ...p, name: p.title }))),
+    );
+  }
+
+  private sales() {
+    const sales = this.view!.sales;
+    if (sales.length === 0) return el('p', { class: 'empty', text: 'No sales yet. Online sales appear here by themselves. Add one you made in person under "Add a sale".' });
+    const rows: HTMLElement[] = [];
+    for (const s of sales) {
+      const flag = s.missing.length ? el('span', { class: 'warn hide-small', text: ` missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null;
+      rows.push(
+        el(
+          'tr',
+          {},
+          el('td', { class: 'mono', text: prettyDate(s.date) }),
+          el('td', {}, s.artworkTitle, el('span', { class: 'sub mono', text: `${s.format} ${s.edition} · ${s.source === 'online' ? 'Online' : 'In person'}${s.buyer ? ` · ${s.buyer}` : ''}` }), flag ? el('span', { class: 'warn show-small mono', text: `missing ${s.missing.map((m) => MISSING_LABEL[m]).join(', ')}` }) : null),
+          el('td', { class: 'num hide-small', text: usd(s.revenueCents) }),
+          el('td', { class: 'num hide-small' }, usd(s.costCents), flag),
+          el('td', { class: 'num', text: usd(s.profitCents) }),
+          el('td', { class: 'num' }, el('button', { class: 'linklike label', type: 'button', 'data-edit': s.id, text: this.editing === s.id ? 'Close' : 'Costs' })),
+        ),
+      );
+      if (this.editing === s.id) rows.push(this.saleEditRow(s));
+    }
+    const table = el(
+      'table',
+      {},
+      el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Date' }), el('th', { class: 'label', text: 'Piece' }), el('th', { class: 'label num hide-small', text: 'Revenue' }), el('th', { class: 'label num hide-small', text: 'Costs' }), el('th', { class: 'label num', text: 'Profit' }), el('th', {}))),
+      el('tbody', {}, ...rows),
+    );
+    table.addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLElement>('[data-edit]')?.dataset.edit;
+      if (!id) return;
+      this.editing = this.editing === id ? null : id;
+      this.panel('sales').replaceChildren(this.sales());
+    });
+    return table;
+  }
+
+  private saleEditRow(s: Sale) {
+    const field = (name: string, label: string, value: number | null) =>
+      el('label', {}, el('span', { class: 'label dim', text: label }), el('input', { name, inputmode: 'decimal', value: dollars(value), placeholder: 'default' }));
+    const form = el(
+      'form',
+      { class: 'editform' },
+      field('production', 'Production (USD)', s.productionCents),
+      field('realShipping', 'Shipping paid (USD)', s.realShippingCents),
+      field('fee', 'Fees (USD)', s.feeCents),
+      el('button', { class: 'button', type: 'submit', text: 'Save' }),
+    );
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      this.fail(await this.save({ action: 'setSaleCosts', saleId: s.id, production: f.get('production'), realShipping: f.get('realShipping'), fee: f.get('fee') }));
+    });
+    return el('tr', { class: 'editrow' }, el('td', { colspan: 6 }, form));
+  }
+
+  private costs() {
+    const rows = this.view!.costs;
+    if (rows.length === 0) return el('p', { class: 'empty', text: 'No piece has a print price yet.' });
+    const input = (name: string, v: number | null) => el('input', { name, inputmode: 'decimal', value: dollars(v), placeholder: '0.00', 'aria-label': name });
+    const body = rows.map((r) => {
+      const form = el('form', { id: `cost-${r.slug}-${r.format}` });
+      const tr = el(
+        'tr',
+        {},
+        el('td', {}, r.title, el('span', { class: 'sub mono', text: `${r.format} · ${r.sizeLabel}` })),
+        el('td', { class: 'num' }, input('printing', r.printingCents)),
+        el('td', { class: 'num' }, input('packaging', r.packagingCents)),
+        el('td', { class: 'num' }, input('shipping', r.shippingCents)),
+        el('td', { class: 'num' }, form, el('button', { class: 'linklike label', type: 'submit', form: form.id, text: 'Save' })),
+      );
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const get = (n: string) => tr.querySelector<HTMLInputElement>(`[name="${n}"]`)!.value;
+        this.fail(await this.save({ action: 'setCost', slug: r.slug, format: r.format, printing: get('printing'), packaging: get('packaging'), shipping: get('shipping') }));
+        if (!this.q('[data-f="error"]').hidden) return;
+        this.setTab('costs');
+      });
+      return tr;
+    });
+    return el(
+      'div',
+      {},
+      el('p', { class: 'mono dim', text: 'What one print costs you, in USD. Online sales use these automatically. Fees come from Stripe by themselves.' }),
+      el(
+        'table',
+        {},
+        el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Piece' }), ...['Printing + paper', 'Packaging + tube', 'Usual shipping'].map((h) => el('th', { class: 'label num', text: h })), el('th', {}))),
+        el('tbody', {}, ...body),
+      ),
+    );
+  }
+
+  private addForm() {
+    const v = this.view!;
+    const piece = el('select', { name: 'slug', required: true }, ...v.pieces.map((p) => el('option', { value: p.slug, text: p.title })));
+    const format = el('select', { name: 'format', required: true });
+    const price = el('input', { name: 'price', inputmode: 'decimal', required: true, placeholder: '0.00' });
+    const syncFormats = () => {
+      const p = v.pieces.find((x) => x.slug === piece.value);
+      format.replaceChildren(...(p?.formats ?? []).map((f) => el('option', { value: f.format, text: `${f.format} · ${f.sizeLabel}` })));
+      syncPrice();
+    };
+    const syncPrice = () => {
+      const f = v.pieces.find((x) => x.slug === piece.value)?.formats.find((x) => x.format === format.value);
+      price.value = f ? dollars(f.priceCents) : '';
+    };
+    piece.addEventListener('change', syncFormats);
+    format.addEventListener('change', syncPrice);
+    syncFormats();
+
+    const field = (label: string, control: HTMLElement, wide = false) => el('label', { class: wide ? 'wide' : '' }, el('span', { class: 'label dim', text: label }), control);
+    const num = (name: string, ph = '0') => el('input', { name, inputmode: 'decimal', placeholder: ph });
+    const saleId = crypto.randomUUID(); // one per form, so a double tap cannot record the sale twice
+    const form = el(
+      'form',
+      { class: 'addform' },
+      field('Piece', piece),
+      field('Format', format),
+      field('Price paid (USD)', price),
+      field('Shipping charged (USD)', num('shippingCharged')),
+      field('Shipping you paid (USD)', num('realShipping')),
+      field('Fees (USD)', num('fee')),
+      field('Date', el('input', { name: 'date', type: 'date', value: new Date().toISOString().slice(0, 10) })),
+      field('Collector (optional)', el('input', { name: 'buyer', maxlength: 120 })),
+      field('Note (optional)', el('input', { name: 'note', maxlength: 500 }), true),
+      el('button', { class: 'button', type: 'submit', text: 'Record sale' }),
+    );
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(form).entries());
+      const message = await this.save({ action: 'addSale', saleId, ...f });
+      this.fail(message);
+      if (message === null) this.setTab('sales');
+    });
+    if (v.pieces.length === 0) return el('p', { class: 'empty', text: 'No piece has a print price yet.' });
+    return form;
+  }
+}
+
+async function start() {
+  const root = document.querySelector<HTMLElement>('[data-ledger]');
+  if (!root) return;
+  const ledger = new Ledger(root);
+  root.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => ledger.setTab(b.dataset.tab!)));
+
+  if (import.meta.env.DEV && location.hash === '#demo') {
+    const { DEMO_LEDGER } = await import('./ledger-demo');
+    (ledger as any).show(DEMO_LEDGER);
+    return;
+  }
+
+  const form = root.querySelector<HTMLFormElement>('[data-login]')!;
+  const error = root.querySelector<HTMLElement>('[data-login-error]')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = await ledger.open(form.querySelector('input')!.value);
+  });
+  const saved = sessionStorage.getItem(KEY);
+  if (saved && !(await ledger.open(saved))) sessionStorage.removeItem(KEY);
+}
+
+start();

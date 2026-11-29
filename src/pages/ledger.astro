@@ -1,0 +1,257 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RuptureRule from '../components/RuptureRule.astro';
+---
+<BaseLayout title="Ledger" backdrop="veil" noindex>
+  <section class="page ledger" data-ledger data-state="locked">
+    <div data-panel="locked" class="lock">
+      <h1 class="ledger-title">Ledger</h1>
+      <RuptureRule weight="thin" class="ledger-rule" />
+      <form data-login class="login">
+        <label class="label dim" for="ledger-key">Password</label>
+        <input id="ledger-key" type="password" autocomplete="current-password" required />
+        <p class="mono warn" data-login-error hidden>That password did not open the ledger.</p>
+        <button class="button" type="submit">Open</button>
+      </form>
+    </div>
+
+    <div data-panel="open" hidden>
+      <p class="label dim">Profit</p>
+      <p class="figure" data-f="profit"></p>
+      <RuptureRule weight="thin" class="ledger-rule ledger-rule--bleed" />
+      <dl class="stats">
+        <div><dt class="label dim">Revenue</dt><dd data-f="revenue"></dd></div>
+        <div><dt class="label dim">Costs</dt><dd data-f="costs"></dd></div>
+        <div><dt class="label dim">Margin</dt><dd data-f="margin"></dd></div>
+        <div><dt class="label dim">Prints sold</dt><dd data-f="count"></dd></div>
+      </dl>
+      <p class="mono warn" data-f="missing" hidden></p>
+
+      <nav class="tabs" aria-label="Ledger sections">
+        <button class="label" type="button" data-tab="overview" aria-pressed="true">Overview</button>
+        <button class="label" type="button" data-tab="sales" aria-pressed="false">Sales</button>
+        <button class="label" type="button" data-tab="costs" aria-pressed="false">Costs</button>
+        <button class="label" type="button" data-tab="add" aria-pressed="false">Add a sale</button>
+      </nav>
+
+      <div data-tabpanel="overview"></div>
+      <div data-tabpanel="sales" hidden></div>
+      <div data-tabpanel="costs" hidden></div>
+      <div data-tabpanel="add" hidden></div>
+      <p class="mono warn" data-f="error" hidden></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import '../scripts/ledger';
+</script>
+
+<style is:global>
+  .ledger {
+    overflow-x: clip;
+    min-height: 80svh;
+  }
+  .ledger [hidden] {
+    display: none !important;
+  }
+  .ledger-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 125%;
+    font-size: var(--text-title);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+  .ledger .ledger-rule {
+    width: 9rem !important;
+    margin: 1.4rem 0;
+  }
+  .ledger .ledger-rule--bleed {
+    width: auto !important;
+    margin-right: calc(var(--gutter) * -1);
+  }
+  .ledger .lock {
+    display: flex;
+    flex-direction: column;
+    max-width: 28rem;
+  }
+  .ledger .login {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .ledger .login input {
+    width: 100%;
+  }
+  .ledger .figure {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-stretch: 125%;
+    font-size: clamp(3.4rem, 17vw, 15rem);
+    line-height: 0.85;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    padding-bottom: 0.14em; /* room for the comma above the rule */
+  }
+  .ledger .figure.loss {
+    color: var(--color-orange);
+  }
+  .ledger .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1.5rem 2rem;
+    margin: 0;
+  }
+  .ledger .stats dt,
+  .ledger .stats dd {
+    margin: 0;
+  }
+  .ledger .stats dd {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-statement);
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger .warn {
+    color: var(--color-orange);
+    margin: 1.5rem 0 0;
+  }
+  .ledger .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.2rem;
+    margin: clamp(2.5rem, 6vw, 5rem) 0 2rem;
+    padding-bottom: 1rem;
+    border-bottom: var(--rule-hair) solid var(--color-hairline);
+  }
+  .ledger .tabs button {
+    padding: 0.3rem 0;
+    border: 0;
+    border-bottom: var(--rule-hair) solid transparent;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    opacity: 0.55;
+  }
+  .ledger .tabs button[aria-pressed='true'] {
+    opacity: 1;
+    border-bottom-color: var(--color-bone);
+  }
+  .ledger .section-label {
+    margin: 2.5rem 0 0.8rem;
+  }
+  .ledger table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger th {
+    padding: 0 1rem 0.7rem 0;
+    text-align: left;
+    font-weight: 400;
+    opacity: 0.55;
+  }
+  .ledger td {
+    padding: 0.8rem 1rem 0.8rem 0;
+    border-top: var(--rule-hair) solid var(--color-hairline);
+    vertical-align: baseline;
+  }
+  .ledger .num {
+    text-align: right;
+  }
+  .ledger th.num,
+  .ledger td.num {
+    padding-right: 0;
+    padding-left: 1rem;
+  }
+  .ledger td .sub {
+    display: block;
+    opacity: 0.55;
+  }
+  .ledger .linklike {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .ledger input,
+  .ledger select,
+  .ledger textarea {
+    padding: 0.55rem 0;
+    border: 0;
+    border-bottom: var(--rule-hair) solid var(--color-bone-dim);
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-bone);
+    font: inherit;
+    min-width: 0;
+  }
+  .ledger select option {
+    color: var(--color-black);
+  }
+  .ledger input:focus,
+  .ledger select:focus,
+  .ledger textarea:focus {
+    outline: none;
+    border-bottom-color: var(--color-bone);
+  }
+  .ledger table input {
+    width: 6.5rem;
+    text-align: right;
+  }
+  .ledger .editrow td {
+    background: rgba(241, 238, 232, 0.04);
+  }
+  .ledger .editform {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: end;
+  }
+  .ledger .editform label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .ledger .addform {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.6rem 2rem;
+    max-width: 52rem;
+  }
+  .ledger .addform label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .ledger .addform .wide {
+    grid-column: 1 / -1;
+  }
+  .ledger .addform .button {
+    justify-self: start;
+  }
+  .ledger .empty {
+    margin: 0;
+    opacity: 0.55;
+  }
+  .ledger .show-small {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .ledger .hide-small {
+      display: none;
+    }
+    .ledger .show-small {
+      display: block;
+    }
+  }
+</style>

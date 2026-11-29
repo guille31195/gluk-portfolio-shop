@@ -38,6 +38,16 @@ export const order = defineType({
     defineField({ name: 'editionSize', title: 'Edition size', type: 'number', ...locked }),
     defineField({ name: 'priceCents', title: 'Price (US cents)', type: 'number', ...locked }),
     defineField({ name: 'shippingCents', title: 'Shipping (US cents)', type: 'number', ...locked }),
+    defineField({
+      name: 'stripeFee',
+      title: 'Stripe fee',
+      type: 'object',
+      ...locked,
+      fields: [
+        defineField({ name: 'cents', title: 'Fee (cents)', type: 'number' }),
+        defineField({ name: 'currency', title: 'Currency', type: 'string' }),
+      ],
+    }),
     defineField({ name: 'region', title: 'Shipping region', type: 'string', ...locked }),
     defineField({
       name: 'customer',

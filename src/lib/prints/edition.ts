@@ -121,3 +121,39 @@ export function finalizeEdition(
     opts,
   );
 }
+
+// Claims the next edition number for a sale made outside the website. Unlike finalize, it
+// has no reservation of its own, so it counts live reservations: a hand sale must never
+// take the number a collector is paying for right now. `doc` must return the same _id for
+// any edition number (it identifies the sale), so a repeated claim reports 'already-claimed'.
+export type ClaimResult =
+  | { status: 'claimed'; editionNumber: number }
+  | { status: 'already-claimed' }
+  | { status: 'sold-out' };
+
+export function claimEdition(
+  store: EditionStore,
+  id: string,
+  now: Date,
+  doc: (editionNumber: number) => OrderDoc,
+  opts?: RetryOptions,
+): Promise<ClaimResult> {
+  const docId = doc(0)._id;
+  return update<ClaimResult>(
+    store,
+    id,
+    async (c) => {
+      if (await store.exists(docId)) return { done: { status: 'already-claimed' } };
+      const reservations = live(c.reservations, now);
+      if (c.sold + reservations.length >= EDITION_SIZE) return { done: { status: 'sold-out' } };
+      const editionNumber = c.sold + 1;
+      return {
+        next: { ...c, sold: editionNumber, reservations },
+        create: doc(editionNumber),
+        result: { status: 'claimed', editionNumber },
+        onExists: { status: 'already-claimed' },
+      };
+    },
+    opts,
+  );
+}
