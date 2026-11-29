@@ -67,10 +67,10 @@ describe('ledger API', () => {
 
   it('saves costs and returns the fresh ledger', async () => {
     const { deps } = setup();
-    const res = await handleRequest('POST', AUTH, { action: 'setCost', slug: 'la-espera', format: 'large', printing: '20', packaging: '5', shipping: '90' }, deps);
-    const body = res.body as { costs: { printingCents: number; shippingCents: number }[] };
+    const res = await handleRequest('POST', AUTH, { action: 'setCost', slug: 'la-espera', format: 'large', printing: '20', packaging: '5' }, deps);
+    const body = res.body as { costs: { printingCents: number; packagingCents: number }[] };
     expect(res.status).toBe(200);
-    expect(body.costs[0]).toMatchObject({ printingCents: 2000, shippingCents: 9000 });
+    expect(body.costs[0]).toMatchObject({ printingCents: 2000, packagingCents: 500 });
   });
 
   it('adds an in-person sale that takes the next edition number and shows in profit', async () => {

@@ -43,7 +43,6 @@ export type PrintCostDoc = {
   format: Format;
   printingCents: number | null;
   packagingCents: number | null;
-  shippingCents: number | null; // what DHL usually costs him; the default real shipping
 };
 
 // Per-sale corrections. A null field means "use the default".
@@ -69,10 +68,10 @@ export type Sale = {
   revenueCents: number;
   feeCents: number | null;
   productionCents: number | null;
-  realShippingCents: number | null;
+  realShippingCents: number;
   costCents: number; // the known costs added up
   profitCents: number; // revenue minus the known costs
-  missing: ('production' | 'shipping' | 'fee')[];
+  missing: ('production' | 'fee')[];
 };
 
 export const costKey = (slug: string, format: Format) => `${slug}|${format}`;
@@ -96,18 +95,17 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
   function finish(
     base: Pick<Sale, 'id' | 'source' | 'date' | 'artworkSlug' | 'artworkTitle' | 'format' | 'edition' | 'buyer' | 'note' | 'priceCents' | 'shippingChargedCents'>,
     fee: number | null,
-    shipping: number | null,
+    shipping: number,
   ): Sale {
     const cost = defaults.get(costKey(base.artworkSlug, base.format));
     const over = overrides.get(base.id);
     const productionCents = pick(over?.productionCents, sum(cost?.printingCents ?? null, cost?.packagingCents ?? null));
     const feeCents = pick(over?.feeCents, fee);
-    const realShippingCents = pick(over?.realShippingCents, shipping);
+    const realShippingCents = over?.realShippingCents ?? shipping;
     const revenueCents = base.priceCents + base.shippingChargedCents;
-    const costCents = (productionCents ?? 0) + (feeCents ?? 0) + (realShippingCents ?? 0);
+    const costCents = (productionCents ?? 0) + (feeCents ?? 0) + realShippingCents;
     const missing: Sale['missing'] = [];
     if (productionCents === null) missing.push('production');
-    if (realShippingCents === null) missing.push('shipping');
     if (feeCents === null) missing.push('fee');
     return { ...base, revenueCents, feeCents, productionCents, realShippingCents, costCents, profitCents: revenueCents - costCents, missing };
   }
@@ -115,7 +113,6 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
   const online = orders
     .filter((o) => o.status !== 'void')
     .map((o) => {
-      const cost = defaults.get(costKey(o.artworkSlug, o.format));
       const fee = o.stripeFee && o.stripeFee.currency.toLowerCase() === 'usd' ? o.stripeFee.cents : null;
       return finish(
         {
@@ -132,7 +129,8 @@ export function buildSales({ orders, inPerson, printCosts, saleCosts }: Inputs):
           shippingChargedCents: o.shippingCents,
         },
         fee,
-        cost?.shippingCents ?? null,
+        // Clients pay the shipping, so unless he corrects it the sale breaks even on shipping.
+        o.shippingCents,
       );
     });
 

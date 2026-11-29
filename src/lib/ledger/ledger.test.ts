@@ -30,18 +30,19 @@ const hand = (over: Partial<InPersonDoc> = {}): InPersonDoc => ({
   soldAt: '2026-11-25',
   ...over,
 });
-const printCosts = [{ artworkSlug: 'la-espera', format: 'large' as const, printingCents: 2000, packagingCents: 500, shippingCents: 9000 }];
+const printCosts = [{ artworkSlug: 'la-espera', format: 'large' as const, printingCents: 2000, packagingCents: 500 }];
 
 describe('buildSales', () => {
   it('works out profit for an online sale from the default costs', () => {
     const [s] = buildSales({ orders: [order()], inPerson: [], printCosts, saleCosts: [] });
-    expect(s).toMatchObject({ revenueCents: 56500, productionCents: 2500, realShippingCents: 9000, feeCents: 1800, costCents: 13300, profitCents: 43200, missing: [] });
+    expect(s).toMatchObject({ revenueCents: 56500, productionCents: 2500, realShippingCents: 11500, feeCents: 1800, costCents: 15800, profitCents: 40700, missing: [] });
   });
 
   it('flags missing costs and does not count them as zero silently', () => {
     const [s] = buildSales({ orders: [order({ stripeFee: null })], inPerson: [], printCosts: [], saleCosts: [] });
-    expect(s.missing).toEqual(['production', 'shipping', 'fee']);
-    expect(s.profitCents).toBe(56500);
+    expect(s.missing).toEqual(['production', 'fee']);
+    // Shipping paid defaults to shipping charged, so only the print price is profit.
+    expect(s.profitCents).toBe(45000);
   });
 
   it('ignores a Stripe fee that is not in USD', () => {
@@ -53,7 +54,7 @@ describe('buildSales', () => {
   it('lets a per-sale correction override the default', () => {
     const [s] = buildSales({ orders: [order()], inPerson: [], printCosts, saleCosts: [{ saleId: 'order-cs_1', realShippingCents: 7000 }] });
     expect(s.realShippingCents).toBe(7000);
-    expect(s.profitCents).toBe(45200);
+    expect(s.profitCents).toBe(56500 - 2500 - 1800 - 7000);
   });
 
   it('leaves voided orders out and handles in-person sales', () => {

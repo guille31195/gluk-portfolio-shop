@@ -22,7 +22,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: H = {}, ...kid
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toString());
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`);
 const prettyDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const MISSING_LABEL = { production: 'production', shipping: 'shipping', fee: 'fee' } as const;
+const MISSING_LABEL = { production: 'production', fee: 'fee' } as const;
 
 class Ledger {
   private view: LedgerView | null = null;
@@ -215,13 +215,12 @@ class Ledger {
         el('td', {}, r.title, el('span', { class: 'sub mono', text: `${r.format} · ${r.sizeLabel}` })),
         el('td', { class: 'num' }, input('printing', r.printingCents)),
         el('td', { class: 'num' }, input('packaging', r.packagingCents)),
-        el('td', { class: 'num' }, input('shipping', r.shippingCents)),
         el('td', { class: 'num' }, form, el('button', { class: 'linklike label', type: 'submit', form: form.id, text: 'Save' })),
       );
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const get = (n: string) => tr.querySelector<HTMLInputElement>(`[name="${n}"]`)!.value;
-        this.fail(await this.save({ action: 'setCost', slug: r.slug, format: r.format, printing: get('printing'), packaging: get('packaging'), shipping: get('shipping') }));
+        this.fail(await this.save({ action: 'setCost', slug: r.slug, format: r.format, printing: get('printing'), packaging: get('packaging') }));
         if (!this.q('[data-f="error"]').hidden) return;
         this.setTab('costs');
       });
@@ -230,11 +229,11 @@ class Ledger {
     return el(
       'div',
       {},
-      el('p', { class: 'mono dim', text: 'What one print costs you, in USD. Online sales use these automatically. Fees come from Stripe by themselves.' }),
+      el('p', { class: 'mono dim', text: 'What one print costs you, in USD. Online sales use these automatically. Fees come from Stripe by themselves, and shipping counts as covered by the client unless you correct a sale.' }),
       el(
         'table',
         {},
-        el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Piece' }), ...['Printing + paper', 'Packaging + tube', 'Usual shipping'].map((h) => el('th', { class: 'label num', text: h })), el('th', {}))),
+        el('thead', {}, el('tr', {}, el('th', { class: 'label', text: 'Piece' }), ...['Printing + paper', 'Packaging + tube'].map((h) => el('th', { class: 'label num', text: h })), el('th', {}))),
         el('tbody', {}, ...body),
       ),
     );

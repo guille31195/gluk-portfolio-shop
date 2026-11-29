@@ -18,9 +18,9 @@ export const DEMO_LEDGER = {
       "revenueCents": 56500,
       "feeCents": 1800,
       "productionCents": 2500,
-      "realShippingCents": 9000,
-      "costCents": 13300,
-      "profitCents": 43200,
+      "realShippingCents": 11500,
+      "costCents": 15800,
+      "profitCents": 40700,
       "missing": []
     },
     {
@@ -58,9 +58,9 @@ export const DEMO_LEDGER = {
       "revenueCents": 33500,
       "feeCents": 1000,
       "productionCents": 1800,
-      "realShippingCents": 9000,
-      "costCents": 11800,
-      "profitCents": 21700,
+      "realShippingCents": 11500,
+      "costCents": 14300,
+      "profitCents": 19200,
       "missing": []
     },
     {
@@ -78,9 +78,9 @@ export const DEMO_LEDGER = {
       "revenueCents": 75500,
       "feeCents": 2300,
       "productionCents": null,
-      "realShippingCents": 9500,
-      "costCents": 11800,
-      "profitCents": 63700,
+      "realShippingCents": 15500,
+      "costCents": 17800,
+      "profitCents": 57700,
       "missing": [
         "production"
       ]
@@ -120,9 +120,9 @@ export const DEMO_LEDGER = {
       "revenueCents": 51000,
       "feeCents": 1700,
       "productionCents": 2500,
-      "realShippingCents": 4000,
-      "costCents": 8200,
-      "profitCents": 42800,
+      "realShippingCents": 6000,
+      "costCents": 10200,
+      "profitCents": 40800,
       "missing": []
     }
   ],
@@ -190,8 +190,7 @@ export const DEMO_LEDGER = {
       "format": "large",
       "sizeLabel": "80 × 100 cm",
       "printingCents": 2000,
-      "packagingCents": 500,
-      "shippingCents": 9000
+      "packagingCents": 500
     },
     {
       "slug": "motopirueta-4",
@@ -199,8 +198,7 @@ export const DEMO_LEDGER = {
       "format": "small",
       "sizeLabel": "40 × 50 cm",
       "printingCents": 2000,
-      "packagingCents": 500,
-      "shippingCents": 9000
+      "packagingCents": 500
     },
     {
       "slug": "la-espera",
@@ -208,8 +206,7 @@ export const DEMO_LEDGER = {
       "format": "large",
       "sizeLabel": "80 × 100 cm",
       "printingCents": 2000,
-      "packagingCents": 500,
-      "shippingCents": 9000
+      "packagingCents": 500
     },
     {
       "slug": "la-espera",
@@ -217,8 +214,7 @@ export const DEMO_LEDGER = {
       "format": "small",
       "sizeLabel": "40 × 50 cm",
       "printingCents": 2000,
-      "packagingCents": 500,
-      "shippingCents": 9000
+      "packagingCents": 500
     },
     {
       "slug": "calle-ciega",
@@ -226,8 +222,7 @@ export const DEMO_LEDGER = {
       "format": "large",
       "sizeLabel": "80 × 100 cm",
       "printingCents": null,
-      "packagingCents": null,
-      "shippingCents": null
+      "packagingCents": null
     },
     {
       "slug": "calle-ciega",
@@ -235,8 +230,7 @@ export const DEMO_LEDGER = {
       "format": "small",
       "sizeLabel": "40 × 50 cm",
       "printingCents": null,
-      "packagingCents": null,
-      "shippingCents": null
+      "packagingCents": null
     }
   ],
   "pieces": [

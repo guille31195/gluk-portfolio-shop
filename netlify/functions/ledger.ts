@@ -27,7 +27,6 @@ export type CostRow = {
   sizeLabel: string;
   printingCents: number | null;
   packagingCents: number | null;
-  shippingCents: number | null;
 };
 export type PieceOption = { slug: string; title: string; formats: { format: Format; sizeLabel: string; priceCents: number }[] };
 export type LedgerView = { sales: Sale[]; overview: Overview; costs: CostRow[]; pieces: PieceOption[] };
@@ -80,7 +79,6 @@ async function view(deps: LedgerDeps): Promise<LedgerView> {
         sizeLabel: f.sizeLabel,
         printingCents: c?.printingCents ?? null,
         packagingCents: c?.packagingCents ?? null,
-        shippingCents: c?.shippingCents ?? null,
       };
     }),
   );
@@ -107,10 +105,9 @@ export async function handlePost(auth: string | null, body: Body, deps: LedgerDe
     const { slug, format } = body;
     const printing = parseUsd(body.printing);
     const packaging = parseUsd(body.packaging);
-    const shipping = parseUsd(body.shipping);
     if (typeof slug !== 'string' || !SLUG_PATTERN.test(slug) || !isFormat(format)) return fail(400, 'invalid');
-    if ([printing, packaging, shipping].includes(undefined)) return fail(400, 'invalid');
-    const doc: PrintCostDoc = { artworkSlug: slug, format, printingCents: printing!, packagingCents: packaging!, shippingCents: shipping! };
+    if ([printing, packaging].includes(undefined)) return fail(400, 'invalid');
+    const doc: PrintCostDoc = { artworkSlug: slug, format, printingCents: printing!, packagingCents: packaging! };
     await deps.data.saveCost(doc);
     return OK;
   }

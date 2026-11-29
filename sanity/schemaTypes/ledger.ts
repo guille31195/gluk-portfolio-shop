@@ -38,7 +38,6 @@ export const printCost = defineType({
     defineField({ name: 'format', title: 'Format', type: 'string' }),
     money('printingCents', 'Printing and paper'),
     money('packagingCents', 'Packaging and tube'),
-    money('shippingCents', 'Usual shipping cost'),
   ],
   preview: { select: { slug: 'artworkSlug', format: 'format' }, prepare: ({ slug, format }) => ({ title: `${slug} ${format}` }) },
 });
