@@ -51,6 +51,18 @@ const pieces = [
     originalStatus: 'sold',
     images: ['IMG_5520.jpg', 'IMG_5521.JPG', 'IMG_5522.JPG'],
   },
+  {
+    // Save the HD photo as C:/Users/Guillermo/Desktop/cuadros HD/Esperandote/esperandote.jpg
+    folder: 'Esperandote',
+    slug: 'esperandote',
+    title: 'Esperándote',
+    materials: 'Oil on canvas',
+    year: 2026,
+    // Width × height, like every other piece: 90 wide, 125 tall.
+    dimensions: '90 × 125 cm',
+    originalStatus: 'sold',
+    images: ['esperandote.jpg'],
+  },
 ];
 
 if (!dryRun && !process.env.SANITY_WRITE_TOKEN) {
