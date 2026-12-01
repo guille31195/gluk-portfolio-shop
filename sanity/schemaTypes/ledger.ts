@@ -38,6 +38,7 @@ export const originalSale = defineType({
     defineField({ name: 'artworkTitle', title: 'Artwork', type: 'string' }),
     money('priceCents', 'Price'),
     money('costCents', 'Costs'),
+    defineField({ name: 'dimensions', title: 'Size', type: 'string' }),
     defineField({ name: 'soldAt', title: 'Sold on', type: 'string' }),
     defineField({ name: 'buyer', title: 'Buyer', type: 'string' }),
     defineField({ name: 'note', title: 'Note', type: 'text' }),

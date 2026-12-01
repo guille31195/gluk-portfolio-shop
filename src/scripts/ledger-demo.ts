@@ -22,7 +22,8 @@ export const DEMO_LEDGER = {
       "costCents": 15800,
       "profitCents": 40700,
       "missing": [],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     },
     {
       "id": "s1",
@@ -43,7 +44,8 @@ export const DEMO_LEDGER = {
       "costCents": 1800,
       "profitCents": 20200,
       "missing": [],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     },
     {
       "id": "s2",
@@ -64,7 +66,8 @@ export const DEMO_LEDGER = {
       "costCents": 14300,
       "profitCents": 19200,
       "missing": [],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     },
     {
       "id": "o1",
@@ -85,7 +88,8 @@ export const DEMO_LEDGER = {
       "realShippingCents": 0,
       "costCents": 108000,
       "profitCents": 432000,
-      "missing": []
+      "missing": [],
+      "dimensions": "120 × 150 cm"
     },
     {
       "id": "s3",
@@ -108,7 +112,8 @@ export const DEMO_LEDGER = {
       "missing": [
         "production"
       ],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     },
     {
       "id": "o2",
@@ -129,7 +134,8 @@ export const DEMO_LEDGER = {
       "realShippingCents": 0,
       "costCents": 0,
       "profitCents": 180000,
-      "missing": []
+      "missing": [],
+      "dimensions": "70 × 70 cm"
     },
     {
       "id": "s4",
@@ -150,7 +156,8 @@ export const DEMO_LEDGER = {
       "costCents": 2500,
       "profitCents": 42500,
       "missing": [],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     },
     {
       "id": "s5",
@@ -171,7 +178,8 @@ export const DEMO_LEDGER = {
       "costCents": 10200,
       "profitCents": 40800,
       "missing": [],
-      "kind": "print"
+      "kind": "print",
+      "dimensions": null
     }
   ],
   "costs": [
@@ -277,23 +285,28 @@ export const DEMO_LEDGER = {
   "titles": [
     {
       "slug": "motopirueta-4",
-      "title": "Motopirueta 4"
+      "title": "Motopirueta 4",
+      "dimensions": "80 × 100 cm"
     },
     {
       "slug": "la-espera",
-      "title": "La Espera"
+      "title": "La Espera",
+      "dimensions": "80 × 100 cm"
     },
     {
       "slug": "calle-ciega",
-      "title": "Calle Ciega"
+      "title": "Calle Ciega",
+      "dimensions": "80 × 100 cm"
     },
     {
       "slug": "anestesia-para-invierno",
-      "title": "Anestesia para invierno"
+      "title": "Anestesia para invierno",
+      "dimensions": "120 × 150 cm"
     },
     {
       "slug": "valet-parking-en-las-mercedes",
-      "title": "Valet parking en Las Mercedes"
+      "title": "Valet parking en Las Mercedes",
+      "dimensions": "70 × 70 cm"
     }
   ]
 } as LedgerView;

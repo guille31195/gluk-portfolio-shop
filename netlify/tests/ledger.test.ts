@@ -21,7 +21,7 @@ function setup(initial: EditionCounter[] = [counter(0)]) {
     now: () => NOW,
     sleep: async () => {},
     catalog: async () => [ART],
-    titles: async () => [{ slug: 'la-espera', title: 'La Espera' }, { slug: 'violenta-i', title: 'Violenta I' }],
+    titles: async () => [{ slug: 'la-espera', title: 'La Espera', dimensions: '80 × 100 cm' }, { slug: 'violenta-i', title: 'Violenta I', dimensions: '105 × 60 cm' }],
     data: {
       async load() {
         // The fake store holds hand sales; show them the way Sanity would.
@@ -142,6 +142,21 @@ describe('ledger API', () => {
       expect(rows.originals).toMatchObject([{ _id: 'original-orig-0001-aaaa', artworkSlug: 'violenta-i', artworkTitle: 'Violenta I', priceCents: 300000, costCents: 90000 }]);
       const body = res.body as { sales: { kind: string; profitCents: number; edition: string }[] };
       expect(body.sales[0]).toMatchObject({ kind: 'original', profitCents: 210000, edition: '' });
+    });
+
+    it('keeps the painting size and shows it on the sale, with no print format', async () => {
+      const { deps, rows } = setup();
+      const res = await handleRequest('POST', AUTH, original({ dimensions: '105 × 60 cm' }), deps);
+      expect(rows.originals[0]).toMatchObject({ dimensions: '105 × 60 cm' });
+      const body = res.body as { sales: { kind: string; dimensions: string | null; format: string | null }[] };
+      expect(body.sales[0]).toMatchObject({ kind: 'original', dimensions: '105 × 60 cm', format: null });
+    });
+
+    it('treats a blank size as none and rejects an overlong one', async () => {
+      const { deps, rows } = setup();
+      await handleRequest('POST', AUTH, original({ dimensions: '' }), deps);
+      expect(rows.originals[0].dimensions).toBeNull();
+      expect((await handleRequest('POST', AUTH, original({ saleId: 'orig-0002-bbbb', dimensions: 'x'.repeat(61) }), deps)).status).toBe(400);
     });
 
     it('keeps a title that matches no artwork, and takes no edition number', async () => {

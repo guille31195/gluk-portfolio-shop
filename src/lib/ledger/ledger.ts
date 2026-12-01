@@ -46,6 +46,7 @@ export type OriginalDoc = {
   artworkTitle: string;
   priceCents: number;
   costCents: number | null;
+  dimensions?: string | null; // the painting's own size, e.g. "120 × 150 cm"
   soldAt: string; // YYYY-MM-DD
   buyer?: string | null;
   note?: string | null;
@@ -75,6 +76,7 @@ export type Sale = {
   artworkSlug: string;
   artworkTitle: string;
   format: Format | null; // null for an original
+  dimensions: string | null; // an original's own size; null for a print
   edition: string; // "12/25", empty for an original
   buyer: string | null;
   note: string | null;
@@ -123,7 +125,7 @@ export function buildSales({ orders, inPerson, originals, printCosts, saleCosts 
     const missing: Sale['missing'] = [];
     if (productionCents === null) missing.push('production');
     if (feeCents === null) missing.push('fee');
-    return { ...base, kind: 'print', revenueCents, feeCents, productionCents, realShippingCents, costCents, profitCents: revenueCents - costCents, missing };
+    return { ...base, kind: 'print', dimensions: null, revenueCents, feeCents, productionCents, realShippingCents, costCents, profitCents: revenueCents - costCents, missing };
   }
 
   const online = orders
@@ -181,6 +183,7 @@ export function buildSales({ orders, inPerson, originals, printCosts, saleCosts 
       artworkSlug: o.artworkSlug ?? '',
       artworkTitle: o.artworkTitle,
       format: null,
+      dimensions: o.dimensions?.trim() || null,
       edition: '',
       buyer: o.buyer?.trim() || null,
       note: o.note?.trim() || null,

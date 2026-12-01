@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { ordersClient, readClient } from '../lib/clients';
-import { sanityArtworkTitles, sanityPrintCatalog, SLUG_PATTERN, type PrintableArtwork } from '../lib/artworks';
+import { sanityArtworkTitles, sanityPrintCatalog, SLUG_PATTERN, type ArtworkTitle, type PrintableArtwork } from '../lib/artworks';
 import { json, serverError, type Reply } from '../lib/http';
 import { createLedgerData, type LedgerData } from '../lib/ledger-data';
 import { createSanityEditionStore } from '../lib/sanity-store';
@@ -28,7 +28,7 @@ export type CostRow = {
 };
 export type PieceOption = { slug: string; title: string; formats: { format: Format; sizeLabel: string; priceCents: number }[] };
 // `titles` are every artwork, to suggest when recording the sale of an original.
-export type LedgerView = { sales: Sale[]; costs: CostRow[]; pieces: PieceOption[]; titles: { slug: string; title: string }[] };
+export type LedgerView = { sales: Sale[]; costs: CostRow[]; pieces: PieceOption[]; titles: ArtworkTitle[] };
 
 export type LedgerError = 'unauthorized' | 'invalid' | 'unknown-print' | 'sold-out' | 'method';
 export type LedgerReply = Reply<LedgerView | { ok: true } | { error: LedgerError }>;
@@ -37,7 +37,7 @@ export type LedgerDeps = {
   password: string;
   data: LedgerData;
   catalog: () => Promise<PrintableArtwork[]>;
-  titles: () => Promise<{ slug: string; title: string }[]>;
+  titles: () => Promise<ArtworkTitle[]>;
   store: EditionStore;
   now: () => Date;
   sleep?: (ms: number) => Promise<void>;
@@ -140,12 +140,13 @@ async function addOriginal(body: Body, deps: LedgerDeps): Promise<LedgerReply> {
   const cost = parseUsd(body.cost);
   const buyer = text(body.buyer, 120);
   const note = text(body.note, 500);
+  const dimensions = text(body.dimensions, 60);
   const title = typeof body.title === 'string' ? body.title.trim() : '';
   const date =
     typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : deps.now().toISOString().slice(0, 10);
   if (typeof saleId !== 'string' || !ID.test(saleId)) return fail(400, 'invalid');
   if (title.length === 0 || title.length > 160) return fail(400, 'invalid');
-  if (price == null || price <= 0 || cost === undefined || buyer === undefined || note === undefined) return fail(400, 'invalid');
+  if (price == null || price <= 0 || cost === undefined || buyer === undefined || note === undefined || dimensions === undefined) return fail(400, 'invalid');
   if (Number.isNaN(Date.parse(date))) return fail(400, 'invalid');
 
   // A title that matches a known artwork is linked to it, so the piece shows up once in the totals.
@@ -156,6 +157,7 @@ async function addOriginal(body: Body, deps: LedgerDeps): Promise<LedgerReply> {
     artworkTitle: known?.title ?? title,
     priceCents: price,
     costCents: cost,
+    dimensions,
     soldAt: date,
     buyer,
     note,
