@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CCS Prints story</title>
+<!--
+  Instagram story (1080x1920) for the CCS print drop: the print floats like a
+  "legendary item" in a game shop while the offer reads in as its stats.
+  Driven frame by frame by render(t) so scripts/story-prints/render.mjs can
+  capture it deterministically. Open in a browser with ?play to preview live.
+  ?img=<file> swaps the print image (defaults to the placeholder).
+  Copy is Guillermo's own (his story draft), nothing else.
+-->
+<style>
+  @font-face { font-family: Archivo; font-weight: 500; src: url(fonts/archivo-latin-500-normal.woff2); }
+  @font-face { font-family: Archivo; font-weight: 700; src: url(fonts/archivo-latin-700-normal.woff2); }
+  @font-face { font-family: Archivo; font-weight: 800; src: url(fonts/archivo-latin-800-normal.woff2); }
+  @font-face { font-family: Karla; font-weight: 400; src: url(fonts/karla-latin-400-normal.woff2); }
+  @font-face { font-family: Karla; font-weight: 700; src: url(fonts/karla-latin-700-normal.woff2); }
+
+  :root {
+    --blue: #0C89D5;
+    --deep-blue: #011458;
+    --black: #1E1619;
+    --orange: #C34F05;
+    --bone: #F1EEE8;
+    --bone-dim: rgba(241, 238, 232, 0.55);
+    --hairline: rgba(241, 238, 232, 0.22);
+    --rule: linear-gradient(90deg, var(--orange) 0%, #8a3a0a 22%, var(--black) 48%, var(--deep-blue) 66%, var(--blue) 100%);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--black); }
+  body { position: relative; color: var(--bone); font-family: Karla, sans-serif; }
+
+  .layer { position: absolute; inset: 0; }
+  #field {
+    background:
+      radial-gradient(900px 700px at 10% 105%, rgba(195, 79, 5, 0.42), transparent 70%),
+      radial-gradient(900px 800px at 100% -5%, rgba(1, 20, 88, 0.9), transparent 70%),
+      radial-gradient(700px 600px at 95% 70%, rgba(12, 137, 213, 0.16), transparent 70%),
+      var(--black);
+  }
+  #grain { opacity: 0.11; mix-blend-mode: overlay; }
+  #sparks { mix-blend-mode: screen; }
+
+  /* CCS: the one violent scale gesture */
+  #ccs {
+    position: absolute; left: 0; right: 0; top: 190px;
+    text-align: center; font-family: Archivo; font-weight: 800;
+    font-size: 380px; line-height: 0.8; letter-spacing: -0.04em;
+    transform-origin: 50% 60%;
+  }
+  #prints {
+    position: absolute; left: 0; right: 0; top: 505px; text-align: center;
+    font-family: Archivo; font-weight: 700; font-size: 44px; letter-spacing: 0.62em;
+    padding-left: 0.62em;
+  }
+
+  /* loot reveal */
+  #rays {
+    position: absolute; left: 540px; top: 860px; width: 1500px; height: 1500px;
+    margin: -750px 0 0 -750px; border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg,
+      rgba(241, 238, 232, 0.10) 0deg 4deg, transparent 4deg 15deg);
+    -webkit-mask: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 25%, transparent 58%);
+    mask: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 25%, transparent 58%);
+  }
+  #halo {
+    position: absolute; left: 540px; top: 860px; width: 900px; height: 900px;
+    margin: -450px 0 0 -450px; border-radius: 50%;
+    background: conic-gradient(var(--orange), var(--deep-blue), var(--blue), var(--black), var(--orange));
+    filter: blur(90px);
+  }
+  #beam {
+    position: absolute; left: 340px; width: 400px; top: 0; height: 1920px;
+    background: linear-gradient(90deg, transparent, rgba(241, 238, 232, 0.55) 50%, transparent);
+    filter: blur(30px); mix-blend-mode: screen;
+  }
+  #flash { background: var(--bone); mix-blend-mode: screen; }
+
+  #stage { position: absolute; left: 0; right: 0; top: 610px; height: 500px; perspective: 1400px; }
+  #card {
+    position: absolute; left: 50%; top: 0; width: 400px; height: 500px; margin-left: -200px;
+    padding: 6px; background: var(--rule);
+    transform-style: preserve-3d;
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), 0 0 60px rgba(12, 137, 213, 0.25);
+  }
+  #card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #shine {
+    position: absolute; inset: 6px; overflow: hidden; mix-blend-mode: overlay;
+  }
+  #shine::before {
+    content: ""; position: absolute; top: -20%; bottom: -20%; width: 45%; left: var(--x, -60%);
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.9) 50%, transparent);
+    transform: skewX(-18deg);
+  }
+  #shadow {
+    position: absolute; left: 50%; top: 1128px; width: 360px; height: 40px; margin-left: -180px;
+    border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent);
+  }
+
+  #rarity {
+    position: absolute; left: 0; right: 0; top: 1170px; text-align: center;
+    font-family: Archivo; font-weight: 800; font-size: 40px; letter-spacing: 0.14em; padding-left: 0.14em;
+    color: var(--orange); text-shadow: 0 0 24px rgba(195, 79, 5, 0.8);
+  }
+  #rarity-rule { position: absolute; left: 50%; top: 1228px; height: 4px; width: 560px; margin-left: -280px; background: var(--rule); transform-origin: 50% 50%; }
+
+  /* item tooltip */
+  #panel {
+    position: absolute; left: 110px; right: 110px; top: 1262px; padding: 22px 34px;
+    background: rgba(18, 12, 14, 0.78); border: 1px solid var(--hairline);
+  }
+  #panel::before, #panel::after {
+    content: ""; position: absolute; width: 18px; height: 18px; border: 3px solid var(--bone);
+  }
+  #panel::before { left: -3px; top: -3px; border-right: 0; border-bottom: 0; }
+  #panel::after { right: -3px; bottom: -3px; border-left: 0; border-top: 0; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    height: 58px; font-family: Archivo; font-weight: 700; font-size: 34px;
+  }
+  .row + .row { border-top: 1px solid var(--hairline); }
+  .val { font-family: Archivo; font-weight: 800; }
+  .check { color: var(--blue); font-size: 38px; }
+  .pips { display: flex; gap: 5px; }
+  .pip { width: 9px; height: 26px; background: rgba(241, 238, 232, 0.14); }
+  .pip.on { background: var(--bone); box-shadow: 0 0 10px rgba(241, 238, 232, 0.6); }
+  .pip.on:nth-child(-n+8) { background: var(--orange); box-shadow: 0 0 10px rgba(195, 79, 5, 0.8); }
+  .pip.on:nth-child(n+18) { background: var(--blue); box-shadow: 0 0 10px rgba(12, 137, 213, 0.8); }
+
+  #stamp {
+    position: absolute; left: 640px; top: 950px; width: 210px; height: 210px; border-radius: 50%;
+    display: grid; place-items: center; text-align: center;
+    background: var(--blue); color: var(--bone);
+    font-family: Archivo; font-weight: 800; line-height: 0.85;
+    box-shadow: 0 0 0 6px var(--black), 0 0 0 10px var(--blue), 0 20px 60px rgba(12, 137, 213, 0.5);
+  }
+  #stamp b { display: block; font-size: 84px; letter-spacing: -0.04em; }
+  #stamp span { display: block; font-size: 26px; letter-spacing: 0.08em; margin-top: 10px; }
+
+  #buy {
+    position: absolute; left: 50%; top: 1556px; width: 600px; height: 104px; margin-left: -300px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bone); color: var(--black);
+    font-family: Archivo; font-weight: 800; font-size: 50px; letter-spacing: 0.01em;
+  }
+  #buy::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: var(--rule); }
+  #ring {
+    position: absolute; left: 50%; top: 1608px; width: 600px; height: 104px; margin: -52px 0 0 -300px;
+    border: 4px solid var(--bone);
+  }
+  #until {
+    position: absolute; left: 0; right: 0; top: 1505px; text-align: center;
+    font-family: Archivo; font-weight: 700; font-size: 30px; letter-spacing: 0.24em; padding-left: 0.24em;
+    color: var(--bone-dim);
+  }
+  #until em { font-style: normal; color: var(--bone); }
+</style>
+</head>
+<body>
+  <div class="layer" id="field"></div>
+  <canvas class="layer" id="sparks" width="1080" height="1920"></canvas>
+  <div id="halo"></div>
+  <div id="rays"></div>
+  <div id="beam"></div>
+
+  <div id="ccs">CCS</div>
+  <div id="prints">PRINTS</div>
+
+  <div id="shadow"></div>
+  <div id="stage">
+    <div id="card"><img id="art" alt=""><div id="shine"></div></div>
+  </div>
+
+  <div id="rarity">EDICIONES LIMITADAS</div>
+  <div id="rarity-rule"></div>
+
+  <div id="panel">
+    <div class="row" id="r1"><span>Serie de 25</span><span class="pips" id="pips"></span></div>
+    <div class="row" id="r2"><span>Firmadas y certificadas</span><span class="val check">✓</span></div>
+    <div class="row" id="r3"><span>Sin costo de shipping</span><span class="val check">✓</span></div>
+  </div>
+
+  <div id="stamp"><div><b>10%</b><span>DESCUENTO</span></div></div>
+
+  <div id="until">HASTA EL <em>24 DIC</em></div>
+  <div id="ring"></div>
+  <div id="buy">glukart.com</div>
+
+  <svg class="layer" id="grain" width="1080" height="1920" aria-hidden="true">
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#n)"/>
+  </svg>
+  <div class="layer" id="flash"></div>
+
+<script>
+  const DURATION = 12;
+  const params = new URLSearchParams(location.search);
+  const art = document.getElementById('art');
+  art.src = params.get('img') || 'placeholder-print.jpg';
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const prog = (t, a, b) => clamp((t - a) / (b - a));
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeIn = (x) => x * x * x;
+  const backOut = (x, s = 1.9) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+
+  const pipsEl = $('pips');
+  for (let i = 0; i < 25; i++) pipsEl.appendChild(Object.assign(document.createElement('i'), { className: 'pip' }));
+  const pips = [...pipsEl.children];
+
+  // deterministic sparks
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const COLORS = ['195,79,5', '12,137,213', '241,238,232'];
+  const sparks = Array.from({ length: 90 }, () => ({
+    x: 540 + (rnd() - 0.5) * 900, y0: rnd() * 1920, v: 40 + rnd() * 140,
+    r: 1 + rnd() * 3.2, c: COLORS[Math.floor(rnd() * 3)], ph: rnd() * 6.28, sway: 10 + rnd() * 30,
+  }));
+  const ctx = $('sparks').getContext('2d');
+
+  function render(t) {
+    // background sparks, denser after the reveal
+    ctx.clearRect(0, 0, 1080, 1920);
+    const reveal = prog(t, 1.2, 2.0);
+    sparks.forEach((s, i) => {
+      if (i > 30 + reveal * 60) return;
+      const y = ((s.y0 - s.v * t) % 1920 + 1920) % 1920;
+      const x = s.x + Math.sin(t * 1.3 + s.ph) * s.sway;
+      const a = (0.25 + 0.75 * Math.abs(Math.sin(t * 2 + s.ph))) * Math.min(1, y / 400);
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${s.c},${a})`;
+      ctx.shadowColor = `rgba(${s.c},1)`; ctx.shadowBlur = 12;
+      ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 0.0–0.9  CCS slams in
+    const c = prog(t, 0.1, 0.6);
+    const shake = t > 0.6 && t < 0.95 ? Math.sin(t * 90) * 14 * (1 - prog(t, 0.6, 0.95)) : 0;
+    $('ccs').style.opacity = clamp(c * 3);
+    $('ccs').style.transform = `translate(${shake}px, ${shake * 0.4}px) scale(${1.9 - 0.9 * easeIn(c)})`;
+    $('ccs').style.filter = `blur(${(1 - c) * 18}px)`;
+    const p = easeOut(prog(t, 0.7, 1.3));
+    $('prints').style.opacity = p;
+    $('prints').style.letterSpacing = `${0.62 + (1 - p) * 0.5}em`;
+
+    // 1.1–2.2  loot reveal: beam, flash, card rises
+    const beamIn = prog(t, 1.0, 1.4), beamOut = prog(t, 1.7, 2.6);
+    $('beam').style.opacity = beamIn * (1 - beamOut);
+    $('beam').style.transform = `scaleX(${0.2 + beamIn * 0.8 - beamOut * 0.6})`;
+    $('flash').style.opacity = 0.6 * Math.max(0, 1 - Math.abs(t - 1.55) / 0.25) +
+      0.12 * Math.max(0, 1 - Math.abs(t - 9.05) / 0.2);
+
+    const k = prog(t, 1.45, 2.3);
+    const bob = Math.sin((t - 2.3) * 1.7) * 16 * prog(t, 2.0, 2.8);
+    const rotY = Math.sin((t - 1.5) * 0.9) * 16 * prog(t, 1.8, 3.0) + (1 - easeOut(k)) * 200;
+    const rotX = Math.sin(t * 1.1) * 4;
+    $('card').style.opacity = clamp(k * 4);
+    $('card').style.transform =
+      `translateY(${(1 - backOut(k)) * 260 + bob}px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${0.4 + 0.6 * backOut(k, 1.4)})`;
+    $('shadow').style.opacity = k * (0.8 - bob / 60);
+    $('shadow').style.transform = `scaleX(${1 - bob / 80})`;
+    // shine sweeps across every ~3.5 s
+    const sw = ((t - 2.4) % 3.5 + 3.5) % 3.5;
+    $('shine').style.setProperty('--x', `${-60 + (sw / 0.9) * 180}%`);
+    $('shine').style.opacity = t > 2.3 && sw < 0.9 ? 1 : 0;
+
+    const h = easeOut(prog(t, 1.4, 2.4));
+    $('halo').style.opacity = h * (0.5 + 0.12 * Math.sin(t * 2.2));
+    $('halo').style.transform = `rotate(${t * 40}deg) scale(${0.6 + h * 0.4})`;
+    $('rays').style.opacity = h * 0.9;
+    $('rays').style.transform = `rotate(${t * 9}deg) scale(${0.5 + h * 0.5})`;
+
+    // 2.4–3.0  rarity line
+    const r = prog(t, 2.4, 3.0);
+    const label = 'EDICIONES LIMITADAS';
+    $('rarity').textContent = label.slice(0, Math.round(easeOut(r) * label.length)) || ' ';
+    $('rarity').style.opacity = r > 0 ? 0.85 + 0.15 * Math.sin(t * 6) : 0;
+    $('rarity-rule').style.transform = `scaleX(${easeOut(prog(t, 2.5, 3.2))})`;
+
+    // 3.0–6.0  stats panel
+    const pn = easeOut(prog(t, 3.0, 3.4));
+    $('panel').style.opacity = pn;
+    $('panel').style.transform = `translateY(${(1 - pn) * 30}px) scaleY(${0.6 + pn * 0.4})`;
+    [['r1', 3.3], ['r2', 4.6], ['r3', 5.3]].forEach(([id, at]) => {
+      const e = easeOut(prog(t, at, at + 0.35));
+      $(id).style.opacity = e;
+      $(id).style.transform = `translateX(${(1 - e) * -40}px)`;
+      $(id).style.textShadow = t > at && t < at + 0.5 ? `0 0 ${20 * (1 - prog(t, at, at + 0.5))}px #F1EEE8` : 'none';
+    });
+    const filled = Math.round(prog(t, 3.5, 4.5) * 25);
+    pips.forEach((el, i) => el.classList.toggle('on', i < filled));
+
+    // 6.2  10% stamp hits
+    const st = prog(t, 6.2, 6.6);
+    const stShake = t > 6.6 && t < 6.9 ? Math.sin(t * 80) * 6 : 0;
+    $('stamp').style.opacity = clamp(st * 3);
+    $('stamp').style.transform = `rotate(${-14 + (1 - st) * -30 + Math.sin(t * 1.6) * 2}deg) scale(${st ? 2.6 - 1.6 * easeIn(st) : 0}) translateY(${stShake}px)`;
+
+    // 7.2  buy button, 8.6 press, 9.0 confirm ring
+    const b = backOut(prog(t, 7.2, 7.7), 1.4);
+    const press = t > 8.6 && t < 9.0 ? Math.sin(prog(t, 8.6, 9.0) * Math.PI) : 0;
+    const pulse = t > 9.4 ? 0.02 * Math.sin((t - 9.4) * 5) : 0;
+    $('buy').style.opacity = clamp(prog(t, 7.2, 7.4) * 2);
+    $('buy').style.transform = `scale(${b * (1 - 0.08 * press) + pulse})`;
+    $('buy').style.background = press > 0.5 ? '#ffffff' : '';
+    const ring = prog(t, 8.95, 9.8);
+    $('ring').style.opacity = ring > 0 ? 1 - ring : 0;
+    $('ring').style.transform = `scale(${1 + ring * 0.25}, ${1 + ring * 0.9})`;
+    const u = easeOut(prog(t, 9.3, 9.8));
+    $('until').style.opacity = u * (t > 10.2 ? 0.75 + 0.25 * Math.cos((t - 10.2) * 4) : 1);
+    $('until').style.transform = `translateY(${(1 - u) * 20}px)`;
+
+    // fade out the last 0.4 s so the story loops cleanly
+    document.body.style.opacity = 1 - prog(t, DURATION - 0.4, DURATION);
+  }
+
+  window.DURATION = DURATION;
+  window.render = render;
+  window.ready = Promise.all([document.fonts.ready, art.decode().catch(() => {})]);
+  if (params.has('play')) {
+    const t0 = performance.now();
+    const loop = () => { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
+    loop();
+  } else {
+    render(params.has('t') ? +params.get('t') : 0);
+  }
+</script>
+</body>
+</html>
