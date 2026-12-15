@@ -13,7 +13,9 @@
   Driven frame by frame by render(t) for scripts/story-prints/render.mjs.
   ?play previews live, ?t=<s> shows one moment, ?img=<file> swaps the print.
   Copy is Guillermo's (his story draft); the "Solo en Venezuela" line is a
-  placeholder pending his pick.
+  line was his pick from options; "En todos los prints" is new, pending his OK.
+  The link (glukart.com) is left off: he adds it as an Instagram link sticker
+  in the empty space bottom right.
 -->
 <style>
   @font-face { font-family: Archivo; font-weight: 500; src: url(fonts/archivo-latin-500-normal.woff2); }
@@ -40,7 +42,12 @@
 
   /* header: wordmark whose rule runs off the right edge */
   #wordmark { position: absolute; left: var(--m); top: 236px; width: 220px; }
-  #rule { position: absolute; left: 330px; right: 0; top: 302px; height: 7px; background: var(--rule); }
+  #rule {
+    position: absolute; left: 330px; right: 0; top: 302px; height: 7px;
+    /* orange -> black -> blue and back, one period = 1500px, shifted in render() */
+    background: linear-gradient(90deg, var(--orange), #8a3a0a 11%, var(--black) 24%, var(--deep-blue) 33%, var(--blue) 50%,
+      var(--deep-blue) 67%, var(--black) 76%, #8a3a0a 89%, var(--orange)) 0 0 / 1500px 100% repeat-x;
+  }
   #place { position: absolute; right: var(--m); top: 262px; color: var(--bone-dim); }
   #place b { color: var(--bone); font-weight: 700; }
 
@@ -72,10 +79,12 @@
 
   /* offer */
   #offer { position: absolute; left: var(--m); right: var(--m); top: 1250px; display: flex; align-items: flex-end; gap: 36px; }
-  #pct { font-family: Archivo; font-weight: 800; font-size: 270px; line-height: 0.74; letter-spacing: -0.055em; margin-left: -10px; }
+  #pct { font-family: Archivo; font-weight: 800; font-size: 250px; line-height: 0.74; letter-spacing: -0.055em; margin-left: -10px; }
   #pct-side { padding-bottom: 4px; }
   #pct-side .label { font-size: 30px; letter-spacing: 0.16em; color: var(--bone); }
-  #ve { margin-top: 12px; font-family: Archivo; font-weight: 800; font-size: 40px; color: var(--orange); letter-spacing: 0.01em; }
+  #all, #ve { font-family: Archivo; font-weight: 800; font-size: 36px; letter-spacing: 0.01em; line-height: 1.15; }
+  #all { margin-top: 12px; }
+  #ve { color: var(--orange); }
 
   #details { position: absolute; left: var(--m); right: var(--m); top: 1488px; border-top: 1px solid var(--hairline); padding-top: 24px; }
   #details .label { color: var(--bone-dim); font-size: 22px; }
@@ -83,7 +92,6 @@
   #cta { position: absolute; left: var(--m); right: var(--m); top: 1622px; display: flex; justify-content: space-between; align-items: baseline; }
   #cta .label { color: var(--bone-dim); font-size: 22px; }
   #cta .label b { color: var(--bone); }
-  #url { font-family: Archivo; font-weight: 800; font-size: 40px; }
 </style>
 </head>
 <body>
@@ -103,6 +111,7 @@
     <div id="pct">10%</div>
     <div id="pct-side">
       <div class="label">Descuento</div>
+      <div id="all">En todos los prints</div>
       <div id="ve">Solo en Venezuela</div>
     </div>
   </div>
@@ -113,7 +122,6 @@
   </div>
   <div id="cta">
     <div class="label">Hasta el <b>24 Dic</b></div>
-    <div id="url">glukart.com</div>
   </div>
 
 <script>
@@ -122,6 +130,7 @@
   const art = document.getElementById('art');
   art.src = params.get('img') || 'placeholder-print.jpg';
   if (params.has('ve')) document.getElementById('ve').textContent = params.get('ve');
+  if (params.has('all')) document.getElementById('all').textContent = params.get('all');
 
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -131,6 +140,9 @@
   const shades = document.querySelectorAll('.shade');
 
   function render(t) {
+    // the rule's gradient drifts one full period per loop
+    $('rule').style.backgroundPositionX = `${(-1500 * t) / DURATION}px`;
+
     // every term is periodic over DURATION, so frame 0 == last frame + 1
     const spin = easeInOut(prog(t, 4.4, 6.8));
     const sway = 13 * Math.sin((TAU * t) / 6);
