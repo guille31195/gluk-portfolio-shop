@@ -130,13 +130,13 @@
   .pip.on:nth-child(n+18) { background: var(--blue); box-shadow: 0 0 10px rgba(12, 137, 213, 0.8); }
 
   #stamp {
-    position: absolute; left: 640px; top: 950px; width: 210px; height: 210px; border-radius: 50%;
+    position: absolute; left: 680px; top: 975px; width: 200px; height: 200px; border-radius: 50%;
     display: grid; place-items: center; text-align: center;
     background: var(--blue); color: var(--bone);
     font-family: Archivo; font-weight: 800; line-height: 0.85;
     box-shadow: 0 0 0 6px var(--black), 0 0 0 10px var(--blue), 0 20px 60px rgba(12, 137, 213, 0.5);
   }
-  #stamp b { display: block; font-size: 84px; letter-spacing: -0.04em; }
+  #stamp b { display: block; font-size: 80px; letter-spacing: -0.04em; }
   #stamp span { display: block; font-size: 26px; letter-spacing: 0.08em; margin-top: 10px; }
 
   #buy {
@@ -319,7 +319,13 @@
 
   window.DURATION = DURATION;
   window.render = render;
-  window.ready = Promise.all([document.fonts.ready, art.decode().catch(() => {})]);
+  // size the card to the print's own proportions (height fixed at 500px)
+  const fitCard = () => {
+    if (!art.naturalWidth) return;
+    const w = Math.round(500 * art.naturalWidth / art.naturalHeight);
+    Object.assign($('card').style, { width: `${w}px`, marginLeft: `${-w / 2}px` });
+  };
+  window.ready = Promise.all([document.fonts.ready, art.decode().then(fitCard).catch(() => {})]);
   if (params.has('play')) {
     const t0 = performance.now();
     const loop = () => { render(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
