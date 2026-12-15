@@ -157,12 +157,12 @@ button.btn{cursor:pointer;font-family:inherit}
       <div class="stage-cap"><span class="cap" id="scap">—</span><span class="cap">Hung on a wall 4 m wide</span></div>
     </div>
     <div class="sizes">
-      <h2 class="D">Sizes</h2>
-      <p class="note">Tap a size to see it on the wall above, to scale beside a person 1.70 m tall. Prices in US dollars.</p>
+      <h2 class="D">Example sizes</h2>
+      <p class="note">These are example sizes. You can choose your own, anything from 20 to 200 cm per side. Tap one to see it on the wall above, to scale beside a person 1.70 m tall. Prices in US dollars.</p>
       <ul class="opts" id="opts" aria-label="Sizes and prices"></ul>
       <div class="custom" id="custom">
         <i></i>
-        <div><span class="n">Other size</span>
+        <div><span class="n">Your own size</span>
           <div class="cin"><input id="cw" type="number" inputmode="numeric" min="20" max="200" placeholder="Width" aria-label="Width in cm"><span>×</span><input id="ch" type="number" inputmode="numeric" min="20" max="200" placeholder="Height" aria-label="Height in cm"><span>cm</span></div>
         </div>
         <output id="cp" class="p msg" for="cw ch" aria-live="polite">—</output>
@@ -262,7 +262,7 @@ button.btn{cursor:pointer;font-family:inherit}
   function upd(){
     var w=parseInt(cw.value,10),h=parseInt(ch.value,10);
     if(!w||!h){cp.className='p msg';cp.textContent='—';return}
-    if(w<20||h<20||w>200||h>200){cp.className='p msg';cp.textContent='Between 20 and 200 cm per side. For anything else, inquire.';return}
+    if(w<20||h<20||w>200||h>200){cp.className='p msg';cp.textContent='Between 20 and 200 cm per side. For anything larger, inquire.';return}
     clear();custom.classList.add('on');
     var p=price(w,h);cp.className='p';cp.innerHTML=usd(p)+'<small>Paid in full: '+usd(p*0.9)+'</small>';
     show(w,h);
