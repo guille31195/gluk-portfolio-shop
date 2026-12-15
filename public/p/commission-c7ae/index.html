@@ -236,7 +236,7 @@ button.btn{cursor:pointer;font-family:inherit}
 
 <script>
 (function(){
-  var SIZES=[[40,30,'Small'],[90,60,'Medium'],[200,120,'Large']];
+  var SIZES=[[40,30,'Small'],[60,45,'Small–medium'],[90,60,'Medium'],[140,100,'Medium–large'],[200,120,'Large']];
   var WALL_W=400,WALL_H=230,FLOOR=14,CENTER=145;
   function rate(w,h){var s=Math.max(w,h);return s<=100?0.50:s<=150?0.45:0.40}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
@@ -268,7 +268,7 @@ button.btn{cursor:pointer;font-family:inherit}
     show(w,h);
   }
   cw.addEventListener('input',upd);ch.addEventListener('input',upd);
-  select(1);
+  select(2);
 
   /* questionnaire */
   var KEY='gluk-commission-answers',store={};
