@@ -50,6 +50,9 @@ button,input{font:inherit;color:inherit}
 .hero{position:relative;overflow:hidden;min-height:min(100svh,980px);display:flex;flex-direction:column;justify-content:flex-end;background:var(--black);padding:140px var(--g) clamp(48px,7vw,96px)}
 .hero .veil{position:absolute;right:-18%;bottom:-30%;width:90%;aspect-ratio:1;background:url(files/gradient-1.jpg) center/cover;border-radius:50%;filter:blur(90px) saturate(.7) brightness(.55);opacity:.8}
 .hero>*{position:relative}
+.hero>.paint{opacity:.78;position:absolute;inset:0;width:100%;height:100%;z-index:0;touch-action:pan-y}
+.hero>.veil{z-index:0}
+.hero>:not(.paint):not(.veil){z-index:1;pointer-events:none}
 .hero h1{font-size:clamp(2rem,10.2vw,11rem);margin:26px 0 38px;line-height:.86}
 .l2{position:relative;display:inline-block}
 .cut{position:absolute;left:calc(-1 * var(--g) - 4px);right:30%;top:48%;height:clamp(5px,.7vw,12px)}
@@ -136,6 +139,7 @@ button,input{font:inherit;color:inherit}
 
 <section class="hero">
   <div class="veil" aria-hidden="true"></div>
+  <canvas class="paint" id="paint" aria-hidden="true"></canvas>
   <p class="cap rv">Original oil painting · Made to order</p>
   <h1 class="D rv" style="--d:.1s">Something<br>entirely <span class="l2"><span class="out">yours</span><span class="rule cut" aria-hidden="true"></span></span></h1>
   <p class="lede rv" style="--d:.25s">An original painting, made from you and the place where it will live.</p>
@@ -169,7 +173,7 @@ button,input{font:inherit;color:inherit}
         </div>
         <output id="cp" class="p msg" for="cw ch" aria-live="polite">—</output>
       </div>
-      <p class="note">Price per cm² depends on the longest side: up to 100 cm, US$0.50 · up to 150 cm, US$0.45 · up to 200 cm, US$0.40.</p>
+      <p class="note">Price per cm² depends on the longest side: under 50 cm, US$0.55 · 50 to 100 cm, US$0.50 · up to 150 cm, US$0.45 · up to 200 cm, US$0.40.</p>
       <p class="note">Every piece includes a <b>signed certificate of authenticity</b> and a <b>guide to framing and displaying it</b>.</p>
     </div>
   </div>
@@ -220,7 +224,7 @@ button,input{font:inherit;color:inherit}
   var SIZES=[[40,30,'Small'],[60,45,'Small–medium'],[90,60,'Medium'],[140,100,'Medium–large'],[200,120,'Large']];
   var WALL_W=400,WALL_H=230,FLOOR=14,CENTER=145;
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function rate(w,h){var s=Math.max(w,h);return s<=100?0.50:s<=150?0.45:0.40}
+  function rate(w,h){var s=Math.max(w,h);return s<50?0.55:s<=100?0.50:s<=150?0.45:0.40}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
   function price(w,h){return w*h*rate(w,h)}
   var $=function(i){return document.getElementById(i)};
@@ -268,6 +272,52 @@ button,input{font:inherit;color:inherit}
   }
   cw.addEventListener('input',upd);ch.addEventListener('input',upd);
   select(2);
+
+
+  /* hero: drag a brush through the hero and it leaves oil, orange to blue, that slowly dries away */
+  (function(){
+    var cvs=document.getElementById('paint'),hero=cvs.parentNode,ctx=cvs.getContext('2d');
+    var W=0,H=0,dpr=1,last=null,ink=0,running=false,lastT=0;
+    function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=hero.clientWidth;H=hero.clientHeight;cvs.width=W*dpr;cvs.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+    size();window.addEventListener('resize',size);
+    function mix(t){ // orange -> deep blue -> bright blue
+      var a=[195,79,5],b=[12,60,170],c=[12,137,213],u=t<.5?t*2:(t-.5)*2,f=t<.5?a:b,g=t<.5?b:c;
+      return [Math.round(f[0]+(g[0]-f[0])*u),Math.round(f[1]+(g[1]-f[1])*u),Math.round(f[2]+(g[2]-f[2])*u)];
+    }
+    function seg(x0,y0,x1,y1,speed){
+      var t=Math.max(0,Math.min(1,x1/W)),c=mix(t),w=Math.min(110,24+speed*5);
+      ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.shadowBlur=w*.5;ctx.shadowColor='rgb('+c.join(',')+')';
+      ctx.strokeStyle='rgb('+c.join(',')+')';ctx.lineWidth=w;
+      ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+      ink=1;start();
+    }
+    function frame(t){
+      var dt=Math.min(64,t-lastT||16);lastT=t;
+      ctx.globalCompositeOperation='destination-out';ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(0,0,0,'+(.0006*dt).toFixed(3)+')';ctx.fillRect(0,0,W,H);
+      ink-=dt/9000;
+      if(ink>0)requestAnimationFrame(frame);else{running=false;ctx.clearRect(0,0,W,H)}
+    }
+    function start(){if(!running){running=true;lastT=performance.now();requestAnimationFrame(frame)}}
+    function pos(e){var r=hero.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+    hero.addEventListener('pointermove',function(e){
+      var p=pos(e);
+      if(last){var dx=p[0]-last[0],dy=p[1]-last[1];seg(last[0],last[1],p[0],p[1],Math.sqrt(dx*dx+dy*dy))}
+      last=p;
+    });
+    hero.addEventListener('pointerleave',function(){last=null});
+    hero.addEventListener('pointerup',function(){last=null});
+    /* an opening stroke so the surface reads as paintable */
+    if(!reduce){
+      var n=0,pts=[],i;
+      for(i=0;i<=60;i++){var k=i/60;pts.push([W*(.12+.78*k),H*(.62-.3*Math.sin(k*Math.PI*1.1)-.12*k)])}
+      (function go(){
+        if(n>=pts.length-1||last)return;
+        seg(pts[n][0],pts[n][1],pts[n+1][0],pts[n+1][1],7);n++;setTimeout(go,22);
+      })();
+    }
+  })();
 
   /* reveal on scroll */
   var els=[].slice.call(document.querySelectorAll('.rv'));
