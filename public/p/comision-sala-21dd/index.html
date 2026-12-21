@@ -182,7 +182,7 @@ button,input,textarea{font:inherit;color:inherit}
         <li><button class="opt" aria-pressed="false" data-id="a" data-w="90" data-h="60"><i></i><span><span class="n">90 × 60 cm</span><span class="m">5,400 cm² · US$0.50 por cm²</span></span><span class="p">US$2,700<small>−10% · US$2,430</small></span></button></li>
         <li><button class="opt" aria-pressed="true" data-id="c" data-v="1" data-w="120" data-h="100"><i></i><span><span class="n">120 × 100 cm</span><span class="m">12,000 cm² · US$0.45 por cm²</span></span><span class="p">US$5,400<small>−10% · US$4,860</small></span></button></li>
         <li><button class="opt" aria-pressed="false" data-id="d" data-w="150" data-h="100"><i></i><span><span class="n">150 × 100 cm</span><span class="m">15,000 cm² · US$0.45 por cm²</span></span><span class="p">US$6,750<small>−10% · US$6,075</small></span></button></li>
-        <li><button class="opt" aria-pressed="false" data-id="e" data-w="170" data-h="120"><i></i><span><span class="n">170 × 120 cm</span><span class="m">20,400 cm² · US$0.40 por cm²</span></span><span class="p">US$8,160<small>−10% · US$7,344</small></span></button></li>
+        <li><button class="opt" aria-pressed="false" data-id="e" data-w="170" data-h="120"><i></i><span><span class="n">170 × 120 cm</span><span class="m">20,400 cm² · US$0.45 por cm²</span></span><span class="p">US$9,180<small>−10% · US$8,262</small></span></button></li>
         <li><button class="opt" aria-pressed="false" data-id="f" data-w="200" data-h="120"><i></i><span><span class="n">200 × 120 cm</span><span class="m">24,000 cm² · US$0.40 por cm²</span></span><span class="p">US$9,600<small>−10% · US$8,640</small></span></button></li>
       </ul>
       <div class="custom" id="custom">
@@ -192,7 +192,7 @@ button,input,textarea{font:inherit;color:inherit}
         </div>
         <output id="cp" class="p" for="cw ch" aria-live="polite">—</output>
       </div>
-      <p class="note">Precio por cm², según el lado más largo: hasta 100 cm, US$0.50 · hasta 150 cm, US$0.45 · hasta 200 cm, US$0.40.</p>
+      <p class="note">Precio por cm², según el área total de la pieza: menos de 50 × 50 cm (2,500 cm²), US$0.55 · hasta 100 × 100 cm (10,000 cm²), US$0.50 · hasta 150 × 150 cm (22,500 cm²), US$0.45 · más que eso, US$0.40.</p>
       <p class="note">Cada pieza incluye <b>certificado de autenticidad firmado</b> y una <b>guía para enmarcarla y exhibirla</b>.</p>
       <p class="sample">En la pared, 120 × 100 cm muestra el díptico Violenta I y II; los demás tamaños aparecen como un lienzo de referencia. Todo a escala, junto a un sofá de 2.20 m.</p>
     </div>
@@ -263,7 +263,7 @@ const wideQ=matchMedia('(min-width:980px)');
 const set=(el,o)=>{for(const k in o) el.setAttribute(k,o[k]);};
 const f=n=>Math.round(n*10)/10;
 const money=n=>'US$'+Math.round(n).toLocaleString('en-US');
-const rate=(w,h)=>{const m=Math.max(w,h);return m<=100?.5:m<=150?.45:m<=200?.4:0;};
+const rate=(w,h)=>{const a=w*h;return a<2500?.55:a<=10000?.5:a<=22500?.45:.4;};
 const hang=h=>Math.max(56,Math.min(107,260-h));
 const KEY='gluk-comision-sala';
 let store={};
