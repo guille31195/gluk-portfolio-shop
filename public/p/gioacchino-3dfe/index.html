@@ -8,7 +8,7 @@
 <meta name="description" content="Dos pinturas originales, pensadas a partir de ti y de los lugares donde van a vivir.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GLUK">
-<meta property="og:title" content="Dos piezas para Gioacchino · GLUK">
+<meta property="og:title" content="Dos obras para Gioacchino · GLUK">
 <meta property="og:description" content="Dos pinturas originales, pensadas a partir de ti y de los lugares donde van a vivir.">
 <meta property="og:image" content="https://glukart.com/p/gioacchino-3dfe/files/gradient-1.jpg">
 <title>Comisión para Gioacchino · GLUK</title>
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 .hero{position:relative;overflow:hidden;background:var(--black);padding:clamp(56px,9vw,130px) var(--g) clamp(48px,7vw,96px)}
 .hero .veil{position:absolute;right:-18%;bottom:-40%;width:85%;aspect-ratio:1;background:url(files/gradient-1.jpg) center/cover;border-radius:50%;filter:blur(90px) saturate(.7) brightness(.55);opacity:.8}
 .hero>*{position:relative}
-.hero h1{font-size:clamp(2.3rem,9.4vw,9.5rem);margin:24px 0 32px;line-height:.86}
+.hero h1{font-size:clamp(1.9rem,8.2vw,9rem);margin:24px 0 32px;line-height:.86}
 .l2{position:relative;display:inline-block}
 .cut{position:absolute;left:calc(-1 * var(--g) - 4px);right:30%;top:48%;height:clamp(5px,.7vw,12px)}
 .lede{max-width:32ch;color:var(--dim);font-size:clamp(17px,1.2vw,20px);font-weight:300}
@@ -113,8 +113,8 @@ button{font:inherit;color:inherit}
 
 <section class="hero">
   <div class="veil" aria-hidden="true"></div>
-  <p class="cap rv">Para Gioacchino Anzelmo · Dos piezas para tu casa</p>
-  <h1 class="D rv" style="--d:.1s">Dos piezas<br>muy<br><span class="l2"><span class="out">tuyas</span><span class="rule cut" aria-hidden="true"></span></span></h1>
+  <p class="cap rv">Comisión · Dos obras para tu casa</p>
+  <h1 class="D rv" style="--d:.1s">Dos obras<br>para<br><span class="l2"><span class="out">Gioacchino</span><span class="rule cut" aria-hidden="true"></span></span></h1>
   <p class="lede rv" style="--d:.25s">Dos pinturas originales, pensadas a partir de ti y de los lugares donde van a vivir.</p>
 </section>
 
@@ -192,9 +192,9 @@ button{font:inherit;color:inherit}
 <section class="band close">
   <div class="veil2" aria-hidden="true"></div>
   <div class="wrap">
-    <h2 class="D rv">Hagámoslas <span class="out">tuyas</span></h2>
+    <h2 class="D rv">Empecemos</h2>
     <div class="cgrid">
-      <p class="rv" style="--d:.1s">Elige tus tamaños, copia tu selección y mándamela por Instagram.</p>
+      <p class="rv" style="--d:.1s">Copia tu selección y mándamela por Instagram.</p>
       <div class="btns rv" style="--d:.2s">
         <button class="btn" id="copy" type="button">Copiar mi selección</button>
         <a class="btn ghost" href="https://ig.me/m/gluk_____" target="_blank" rel="noopener">Abrir Instagram</a>
@@ -217,8 +217,8 @@ button{font:inherit;color:inherit}
   function price(w,h){return Math.round(w*h*rate(w,h))}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
   var ROOMS={
-    sala:{name:'Sala',bottom:108,opts:[{w:170,h:90,tag:'Tamaño propuesto'},{w:160,h:80,tag:'Un poco más chica'}]},
-    rec:{name:'Recámara',bottom:118,opts:[{w:150,h:110,tag:'Tamaño propuesto'},{w:140,h:100,tag:'Un poco más chica'}]}
+    sala:{name:'Sala',bottom:108,opts:[{w:170,h:90}]},
+    rec:{name:'Recámara',bottom:118,opts:[{w:150,h:110}]}
   };
   var sel={sala:0,rec:0},$=function(i){return document.getElementById(i)};
   function opt(k){return ROOMS[k].opts[sel[k]]}
@@ -228,7 +228,7 @@ button{font:inherit;color:inherit}
     ROOMS[k].opts.forEach(function(o,i){
       var p=price(o.w,o.h),li=document.createElement('li'),b=document.createElement('button');
       b.className='opt';b.type='button';b.setAttribute('aria-pressed','false');
-      b.innerHTML='<span><span class="n">'+fmtS(o)+'</span><span class="m">'+o.tag+' · '+(o.w*o.h).toLocaleString('en-US')+' cm² · US$'+rate(o.w,o.h).toFixed(2)+' por cm²</span></span><span class="p"><s>Precio real '+usd(p)+'</s><b>'+usd(p*(1-DISC))+'</b></span>';
+      b.innerHTML='<span><span class="n">'+fmtS(o)+'</span><span class="m">'+(o.w*o.h).toLocaleString('en-US')+' cm² · US$'+rate(o.w,o.h).toFixed(2)+' por cm²</span></span><span class="p"><s>Precio real '+usd(p)+'</s><b>'+usd(p*(1-DISC))+'</b></span>';
       b.addEventListener('click',function(){sel[k]=i;draw()});
       li.appendChild(b);ul.appendChild(li);btns.push(b);
     });
