@@ -213,7 +213,7 @@ button{font:inherit;color:inherit}
 (function(){
   var DISC=0.15,WALL_W=400,WALL_H=260,FLOOR=14;
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function rate(w,h){var s=Math.max(w,h);return s<50?0.55:s<=100?0.50:s<=150?0.45:0.40}
+  function rate(w,h){var a=w*h;return a<2500?0.55:a<=10000?0.50:a<=22500?0.45:0.40}
   function price(w,h){return Math.round(w*h*rate(w,h))}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
   var ROOMS={

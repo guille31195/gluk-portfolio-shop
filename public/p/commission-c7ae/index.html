@@ -173,7 +173,7 @@ button,input{font:inherit;color:inherit}
         </div>
         <output id="cp" class="p msg" for="cw ch" aria-live="polite">—</output>
       </div>
-      <p class="note">Price per cm² depends on the longest side: under 50 cm, US$0.55 · 50 to 100 cm, US$0.50 · up to 150 cm, US$0.45 · up to 200 cm, US$0.40.</p>
+      <p class="note">Price per cm² depends on the total area of the piece: under 50 × 50 cm (2,500 cm²), US$0.55 · up to 100 × 100 cm (10,000 cm²), US$0.50 · up to 150 × 150 cm (22,500 cm²), US$0.45 · above that, US$0.40.</p>
       <p class="note">Every piece includes a <b>signed certificate of authenticity</b> and a <b>guide to framing and displaying it</b>.</p>
     </div>
   </div>
@@ -224,7 +224,7 @@ button,input{font:inherit;color:inherit}
   var SIZES=[[40,30,'Small'],[60,45,'Small–medium'],[90,60,'Medium'],[140,100,'Medium–large'],[200,120,'Large']];
   var WALL_W=400,WALL_H=230,FLOOR=14,CENTER=145;
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function rate(w,h){var s=Math.max(w,h);return s<50?0.55:s<=100?0.50:s<=150?0.45:0.40}
+  function rate(w,h){var a=w*h;return a<2500?0.55:a<=10000?0.50:a<=22500?0.45:0.40}
   function usd(n){return 'US$'+Math.round(n).toLocaleString('en-US')}
   function price(w,h){return w*h*rate(w,h)}
   var $=function(i){return document.getElementById(i)};
